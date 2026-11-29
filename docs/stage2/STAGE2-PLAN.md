@@ -82,7 +82,7 @@ Branch `stage2/pilot`. Everything below was run on the development workstation u
 ### Known gaps to close next
 
 1. Run the Compose path on a Docker host. This needs a host with Docker; the development workstation has none, and installing it needs an administrator.
-2. Add the pilot binaries to `release.yml` (signatures, SBOM, provenance).
+2. ~~Add the pilot binaries to `release.yml` (signatures, SBOM, provenance).~~ Done in the workflow; they first ship with the next tagged release.
 3. Wire `pkg/pocverify` (PR #78) into the report.
 4. D13, and with approval, an independent witness.
 5. With approval, a first real anchor in the public Sigstore Rekor (it is permanent and public). Everything up to the upload is tested.
