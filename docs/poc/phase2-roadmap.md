@@ -36,6 +36,7 @@ Rows and acceptance criteria refer to the pinned spec. The tests listed are regr
 - **Acceptance:** published JSON Schema; algorithm-tagged digests; heads sign over a format with an algorithm identifier; duplicate keys rejected; published positive and negative vectors, each rejected for its stated reason.
 - **Regression tests:** the C07 probes `HeadNamesItsAlgorithms` and `DuplicateKeysAreRejected` pass; vector tests.
 - **Done:** probes moved from the tag to main and passing.
+- **Status (2026-12-01):** hash decided: SHA-256 from Epoch 4 with a signed transition record (PR #86, Option B). The hash part is implemented in PR #87, which is not merged or rolled out. Still open: the schema, the canonical form, duplicate-key rejection and the vectors.
 
 ### WP-2 Merkle consistency proofs and a standalone checkpoint verifier
 - **Objective:** RFC 6962 §2.1.2 consistency proofs; a verifier that needs only two checkpoints and a proof.

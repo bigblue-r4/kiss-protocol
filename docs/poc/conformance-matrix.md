@@ -242,3 +242,15 @@ Evidence types: TESTED = an automated test demonstrates it; STATIC = read in cod
 - Every one of the 127 IDs in the pinned export appears exactly once (checked by the generator). Counts reconcile: 2 PASS + 49 PARTIAL + 64 FAIL + 10 N/A + 2 UNCLEAR = 127.
 - Every PASS cites code or a test (enforced by the generator).
 - C07 probe suite (`tests/poc_c07`, tag `c07-assessment-2026-10`) re-run on a78b609 gives 18 pass / 13 fail, identical to the same suite at f15bc45. Correction to the October assessment: the `replay` sub-case of `TestC07_7_3_1_ModifyInsertReorderDeleteAreDetected` has failed since v3.3.3, which quarantines one appended record as a crash tail (WARN) instead of rejecting the log. `CONFORMANCE_C07.md` lists it as passing.
+
+## Pending: WP-1 (added 2026-12-01, not a re-measurement)
+
+The rows above are the measurement at a78b609 and are not changed. PR #87 (Witness log Epoch 4: SHA-256, with an operator-signed transition from Epoch 3; Option B of PR #86) is expected to move these rows **once it is merged, released and running on a deployed log, and the matrix is re-measured**. Until then nothing below counts. Details are in `docs/poc/WP1-CONFORMANCE.md` on that PR.
+
+| Row | Measured | Expected | What would still be missing |
+|---|---|---|---|
+| 6.3.4 | FAIL | PARTIAL | Records (log entries) carry no algorithm identifiers, and no conformance claim declares the migration path yet |
+| 7.7.3 | FAIL | PARTIAL | Heads, tokens and transition records are labelled, but digests inside records are not |
+| 7.3.4 | PARTIAL | PARTIAL | SHA-256 now, so SD-13 does not arise for the Witness log. Proofs are still produced on the operator's host (WP-4) |
+| 7.7.1 | FAIL | FAIL | No published schema (the rest of WP-1) |
+| 7.4.1 | PARTIAL | PARTIAL | The trust disclosure must list SHA-256, HMAC-SHA-256 and the epoch rule |
