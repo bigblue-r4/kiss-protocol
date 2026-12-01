@@ -31,7 +31,7 @@ go build -trimpath -o /usr/local/bin/ ./cmd/harborlight-log ./cmd/harborlight-ve
 
 **Image:** `docker build -f pilot/Dockerfile -t harborlight-pilot .` (base images pinned by digest).
 
-The pilot binaries are not yet part of the signed release set (`witness` and `enforcer`). Adding them to `release.yml` is a follow-up, so that they ship with cosign signatures, an SBOM and provenance like the rest.
+**Signed release binaries:** `release.yml` now builds `harborlight-log`, `harborlight-cf-adapter` and `harborlight-verify` for Linux and macOS (amd64, arm64) alongside `witness` and `enforcer`, each with a `.sha256`, a cosign signature, a CycloneDX SBOM and build provenance. They first ship in the next tagged release; v3.4.0 and earlier do not include them, so build from source until then. Verify them as the release notes describe for `witness`.
 
 ## 3. Key ceremony (software keys)
 
