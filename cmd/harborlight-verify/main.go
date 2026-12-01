@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -33,11 +34,17 @@ const usageText = `usage: harborlight-verify --source DIR|URL --log-key VKEY|@FI
                           [--quorum N] [--max-age 10m] [--state FILE]
                           [--operator-witness NAME]... [--report FILE.html] [--json FILE]
                           [--rekor-key FILE.pem --anchor-key FILE.pem [--rekor-url URL]]
+                          [--poc-key HEX... --poc-token FILE.json...]
 
 With --rekor-key and --anchor-key (PEM public keys: the Rekor log's, and the
 log's anchoring key), the log's latest Rekor anchor must exist and match the
 records. That check is offline. Add --rekor-url URL to also search that Rekor
 for every anchor made with the anchoring key and check each one (online).
+
+With --poc-token (repeatable), each Proof-of-Control evidence token (JSON) is
+also checked by the clean-room verifier pkg/pocverify against the signer keys
+given with --poc-key (Ed25519, hex, repeatable). A rejected token is FAILED.
+The tokens are checked on their own, not against this log.
 
 Keys must come from a channel you trust, never from the log's own files.
 Exit status: 0 VERIFIED, 1 FAILED, 3 UNVERIFIABLE, 2 usage.
@@ -57,7 +64,9 @@ func run(args []string, stdout, stderr io.Writer) int {
 	rekorKey := fs.String("rekor-key", "", "pinned Rekor log public key (PEM file)")
 	anchorKey := fs.String("anchor-key", "", "pinned anchoring public key of this log (PEM file)")
 	rekorURL := fs.String("rekor-url", "", "with the Rekor pins: search this Rekor for every anchor (online)")
-	var wkeys, opKeys, opRun multi
+	var wkeys, opKeys, opRun, pocKeys, pocTokens multi
+	fs.Var(&pocKeys, "poc-key", "pinned PoC token signer key, Ed25519 hex (repeatable)")
+	fs.Var(&pocTokens, "poc-token", "PoC evidence token file (JSON) to check (repeatable)")
 	fs.Var(&wkeys, "witness-key", "pinned witness verifier key, or @file (repeatable)")
 	fs.Var(&opKeys, "operator-witness-key", "like --witness-key, for a witness run by the log operator (disclosed as not independent)")
 	fs.Var(&opRun, "operator-witness", "name of a witness run by the log operator (disclosed; repeatable)")
@@ -124,6 +133,26 @@ func run(args []string, stdout, stderr io.Writer) int {
 			}
 		}
 	}
+	if (len(pocKeys) == 0) != (len(pocTokens) == 0) {
+		fmt.Fprintln(stderr, "--poc-key and --poc-token go together")
+		return 2
+	}
+	for _, k := range pocKeys {
+		pk, err := verify.ParsePoCKey(k)
+		if err != nil {
+			fmt.Fprintln(stderr, "--poc-key:", err)
+			return 2
+		}
+		o.PoCKeys = append(o.PoCKeys, pk)
+	}
+	for _, f := range pocTokens {
+		b, err := readLimited(f, 1<<20)
+		if err != nil {
+			fmt.Fprintln(stderr, "--poc-token:", err)
+			return 2
+		}
+		o.PoCTokens = append(o.PoCTokens, verify.PoCToken{Name: filepath.Base(f), Data: b})
+	}
 	r := verify.Run(context.Background(), o)
 	fmt.Fprintf(stdout, "%s: %s\n", r.Overall, r.Summary)
 	for _, c := range r.Checks {
@@ -171,6 +200,19 @@ func readKeys(arg string) ([]string, error) {
 		}
 	}
 	return out, sc.Err()
+}
+
+func readLimited(path string, max int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	b, err := io.ReadAll(io.LimitReader(f, max+1))
+	if err == nil && int64(len(b)) > max {
+		err = fmt.Errorf("%s: larger than %d bytes", path, max)
+	}
+	return b, err
 }
 
 func writeFile(path string, fn func(io.Writer) error) error {

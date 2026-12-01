@@ -15,6 +15,7 @@ All notable changes to Harborlight / kiss-protocol are documented here.
   - `pkg/checkpoint`: C2SP checkpoints, `cosignature/v1` and a `tlog-witness` client; tested against an unmodified `transparency-dev/witness` omniwitness.
   - `harborlight-log`: plaintext records in a SHA-256 log, signed checkpoints cosigned by witnesses, torn-write quarantine, and a refusal to start over altered or lost evidence.
   - `harborlight-verify`: the standalone verifier (public material and pinned keys only), with results `VERIFIED`, `FAILED` or `UNVERIFIABLE` (a stale or absent witness is never a pass), `--state` rollback detection, and HTML and JSON reports.
+  - `harborlight-verify --poc-key HEX --poc-token FILE`: Proof-of-Control evidence tokens checked by the clean-room `pkg/pocverify` and shown in the HTML and JSON reports with the limits of each check. A rejected token is FAILED; an unsupported signature algorithm is UNVERIFIABLE. The tokens are checked on their own, not against the pilot log.
   - `harborlight-cf-adapter`: a Cloudflare Logpush HTTP-destination sink built from the public documentation, plus a synthetic `ai_gateway_events` generator.
   - Signed release binaries for `harborlight-log`, `harborlight-cf-adapter` and `harborlight-verify` (Linux and macOS, amd64 and arm64), with checksums, cosign signatures, SBOMs and build provenance like `witness` and `enforcer`.
   - `harborlight-adversarial`: 29 attack cases, two of them pinned known limits (collusion without Rekor pins; a re-anchored rewrite checked offline).

@@ -36,6 +36,9 @@ import (
 	"unicode/utf8"
 )
 
+// Spec names the pinned specification revision these checks follow.
+const Spec = "LFDT-ProofOfControl/ov-poc-standard 54a7bc6 (Working Draft v0.1)"
+
 // Profile is the only EAT profile whose claims this verifier interprets.
 const Profile = "https://advancedaisociety.org/poc/v0.1"
 

@@ -60,6 +60,12 @@ ul{padding-left:1.2rem}
 {{range .Witnesses}}<tr><td><code>{{.Name}}</code></td><td>{{if .OperatorControlled}}yes: no independence{{else}}no{{end}}</td><td>{{if .Valid}}{{if .Fresh}}valid, fresh{{else}}valid, not fresh{{end}}{{else if .Present}}INVALID{{else}}absent{{end}}</td><td>{{.Timestamp}}</td><td>{{.Error}}</td></tr>
 {{end}}</table>{{else}}<p>No witness results.</p>{{end}}
 
+{{if .PoC}}<h2>Proof-of-Control evidence tokens</h2>
+<p class="mut">Checked on their own by the clean-room verifier <code>pkg/pocverify</code>, not against this log. VALID means well formed and signed by a pinned key; it is not a conformance, certification or Tier claim.</p>
+<table><tr><th>Result</th><th>Token</th><th>Detail</th><th>Limits (not checked)</th></tr>
+{{range .PoC}}<tr><td class="st {{cls .Status}}">{{if eq .Status "VERIFIED"}}VALID{{else}}{{.Status}}{{end}}</td><td><code>{{.Name}}</code><br><span class="mut">sha256 <code>{{.SHA256}}</code></span></td><td>{{if .Code}}<code>{{.Code}}</code>: {{.Detail}}{{end}}</td><td>{{range .Notes}}{{.}}<br>{{end}}</td></tr>
+{{end}}</table>{{end}}
+
 <h2>Completeness (disclosed, not proven)</h2>
 {{with .Completeness}}<table>
 <tr><th>Events</th><td>{{.Events}}</td></tr>
@@ -84,6 +90,7 @@ ul{padding-left:1.2rem}
 <tr><th>Verifier</th><td><code>{{.Verifier}}</code></td></tr>
 <tr><th>Pinned log key</th><td><code>{{.LogKey}}</code></td></tr>
 <tr><th>Pinned witness keys</th><td>{{range .WitnessKeys}}<code>{{.}}</code><br>{{end}}</td></tr>
+{{if .PoCKeys}}<tr><th>Pinned PoC signer keys</th><td>{{range .PoCKeys}}<code>{{.}}</code><br>{{end}}</td></tr>{{end}}
 <tr><th>Quorum / freshness</th><td>{{.Quorum}} / {{.MaxAge}}</td></tr>
 <tr><th>Prior state</th><td><code>{{.PriorState}}</code></td></tr>
 <tr><th>Input SHA-256</th><td>{{range $k, $v := .InputSHA256}}<code>{{$k}}</code> <code>{{$v}}</code><br>{{end}}</td></tr>

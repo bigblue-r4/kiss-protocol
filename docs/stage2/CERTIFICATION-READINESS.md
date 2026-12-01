@@ -16,7 +16,7 @@ Statuses in the "Phase 1" column are copied from `docs/poc/conformance-matrix.md
 | 7.6.6: root anchored externally within a declared interval; a missed deadline raises | PARTIAL | **Partly:** checkpoints are witnessed every interval; a cosignature older than `--max-age` is `UNVERIFIABLE` | A12, A13 |
 | 8.1.5: an external party verifies with published materials only | PARTIAL | **Met for the pilot log:** plaintext records (D3) and public keys only | `harborlight-verify`; `docs/stage2/example-evaluation/` |
 | 7.3.4: single-record inclusion without the rest of the log | PARTIAL | **Unchanged in practice:** `pkg/tlog` has inclusion proofs, but no command serves them yet; the verifier downloads everything | — |
-| Evidence-token verification | — | **Built** (PR #78), not yet wired into the pilot report | `pkg/pocverify` |
+| Evidence-token verification | — | **Built** (PR #78) and **in the pilot report** (`--poc-token`); tokens are checked on their own, not against the pilot log | `pkg/pocverify`, `internal/pilot/verify/poc.go` |
 | Hash alignment with PoC evidence (SHA-256) | open decision | **SHA-256 for new pilot logs** (D2) | `pkg/tlog` |
 
 ## What still stands in the way of any formal claim

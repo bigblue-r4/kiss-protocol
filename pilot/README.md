@@ -75,6 +75,11 @@ harborlight-verify --source http://127.0.0.1:8080 \
 
 `UNVERIFIABLE` is never a pass.
 
+**Proof-of-Control evidence tokens (optional).** Add `--poc-key HEX --poc-token token.json` (both repeatable) to check PoC evidence tokens (JSON rendering, spec `54a7bc6`) with the clean-room verifier `pkg/pocverify`. Each token gets its own line and a report section that lists what was not checked.
+- A rejected token makes the run `FAILED`.
+- A token signed with an algorithm the verifier does not implement makes it `UNVERIFIABLE`.
+- The tokens are checked on their own, not against this log. A valid token is not a conformance, certification or Tier claim.
+
 **Pin keys you got from a channel you trust.**
 - The demo reads them from its own key directory for convenience.
 - In a real evaluation, the operator gives you the log key, and each witness operator gives you its witness key, out of band.
