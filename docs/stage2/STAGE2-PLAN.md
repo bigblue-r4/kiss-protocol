@@ -55,7 +55,7 @@ Branch `stage2/pilot`. Everything below was run on the development workstation u
 | D5 adversarial suite | done (29/29, 2 of them known limits) |
 | D6 report | done |
 | D7 benchmarks | done (1M events, one machine) |
-| D8 cost per 1M | method plus quantities; prices TO VERIFY |
+| D8 cost per 1M | done: quantities plus a worked example at published DigitalOcean, Cloudflare R2 and Hetzner list prices (2026-11-30); AWS prices TO VERIFY |
 | D9 threat model | done |
 | D10 deployment guide | done |
 | D11 example report | done (`example-evaluation/`) |
