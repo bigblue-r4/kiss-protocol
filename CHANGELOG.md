@@ -16,6 +16,7 @@ All notable changes to Harborlight / kiss-protocol are documented here.
   - `harborlight-log`: plaintext records in a SHA-256 log, signed checkpoints cosigned by witnesses, torn-write quarantine, and a refusal to start over altered or lost evidence.
   - `harborlight-verify`: the standalone verifier (public material and pinned keys only), with results `VERIFIED`, `FAILED` or `UNVERIFIABLE` (a stale or absent witness is never a pass), `--state` rollback detection, and HTML and JSON reports.
   - `harborlight-cf-adapter`: a Cloudflare Logpush HTTP-destination sink built from the public documentation, plus a synthetic `ai_gateway_events` generator.
+  - Signed release binaries for `harborlight-log`, `harborlight-cf-adapter` and `harborlight-verify` (Linux and macOS, amd64 and arm64), with checksums, cosign signatures, SBOMs and build provenance like `witness` and `enforcer`.
   - `harborlight-adversarial`: 29 attack cases, two of them pinned known limits (collusion without Rekor pins; a re-anchored rewrite checked offline).
   - Optional Rekor v1 anchoring, off by default: `harborlight-log anchor-keygen` and `run --rekor-url --anchor-key`; `harborlight-verify --rekor-key --anchor-key [--rekor-url]` checks the latest anchor offline and, online, every anchor Rekor holds for the anchoring key. Catches a rewrite of anchored records even if the log key and every witness collude. Offline checks tested against a real public Rekor entry; nothing has been uploaded to a real Rekor.
   - `pilot/demo.sh`, `pilot/compose.yaml`, `pilot/bench.sh`.

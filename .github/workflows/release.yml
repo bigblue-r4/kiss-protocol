@@ -42,7 +42,9 @@ jobs:
 
           for GOOS in linux darwin; do
             for GOARCH in amd64 arm64; do
-              for BIN in witness enforcer; do
+              # witness and enforcer, plus the Stage 2 pilot tools: the log, the
+              # Logpush adapter and the standalone verifier an evaluator runs.
+              for BIN in witness enforcer harborlight-log harborlight-cf-adapter harborlight-verify; do
                 OUT="dist/${BIN}_${GOOS}_${GOARCH}"
                 # Static on every platform: lets the witness clear inherited
                 # capabilities process-wide (internal/sandbox.DropAmbientCaps).
@@ -55,6 +57,10 @@ jobs:
               done
             done
           done
+
+          # The provenance step below lists the binaries by name: keep it in step.
+          n=$(find dist -type f ! -name '*.sha256' | wc -l)
+          if [ "$n" -ne 20 ]; then echo "::error::built $n binaries, expected 20; update the attestation list"; exit 1; fi
 
           # Fail the release if a checksum file names a path, or does not verify
           # from the download directory.
@@ -70,7 +76,7 @@ jobs:
       - name: Generate SBOMs (CycloneDX)
         run: |
           set -euo pipefail
-          for f in dist/witness_* dist/enforcer_*; do
+          for f in dist/*; do
             [[ "$f" == *.sha256 ]] && continue
             go run github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod@v1.12.0 bin \
               -json -std -version "${GITHUB_REF_NAME}" -output "${f}.cdx.json" "$f"
@@ -79,7 +85,7 @@ jobs:
       # Signs the binaries and their SBOMs.
       - name: Sign artifacts with cosign (keyless OIDC)
         run: |
-          for f in dist/witness_* dist/enforcer_*; do
+          for f in dist/*; do
             [[ "$f" == *.sha256 ]] && continue
             cosign sign-blob \
               --yes \
@@ -93,7 +99,7 @@ jobs:
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          # The eight binaries by exact name (not the .sha256/.sig/.pem/.cdx.json sidecars).
+          # The twenty binaries by exact name (not the .sha256/.sig/.pem/.cdx.json sidecars).
           subject-path: |
             dist/witness_linux_amd64
             dist/witness_linux_arm64
@@ -103,6 +109,18 @@ jobs:
             dist/enforcer_linux_arm64
             dist/enforcer_darwin_amd64
             dist/enforcer_darwin_arm64
+            dist/harborlight-log_linux_amd64
+            dist/harborlight-log_linux_arm64
+            dist/harborlight-log_darwin_amd64
+            dist/harborlight-log_darwin_arm64
+            dist/harborlight-cf-adapter_linux_amd64
+            dist/harborlight-cf-adapter_linux_arm64
+            dist/harborlight-cf-adapter_darwin_amd64
+            dist/harborlight-cf-adapter_darwin_arm64
+            dist/harborlight-verify_linux_amd64
+            dist/harborlight-verify_linux_arm64
+            dist/harborlight-verify_darwin_amd64
+            dist/harborlight-verify_darwin_arm64
 
       - name: Extract changelog entry
         id: changelog
@@ -117,8 +135,7 @@ jobs:
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           files: |
-            dist/witness_*
-            dist/enforcer_*
+            dist/*
           body: |
             ${{ steps.changelog.outputs.notes }}
 
@@ -137,7 +154,7 @@ jobs:
               witness_linux_amd64
             ```
 
-            Replace `witness` with `enforcer` and `linux_amd64` with your platform (`linux_arm64`, `darwin_amd64`, `darwin_arm64`).
+            Replace `witness` with `enforcer`, `harborlight-log`, `harborlight-cf-adapter` or `harborlight-verify`, and `linux_amd64` with your platform (`linux_arm64`, `darwin_amd64`, `darwin_arm64`).
 
             ```bash
             sha256sum -c witness_linux_amd64.sha256
