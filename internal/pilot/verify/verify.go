@@ -18,6 +18,7 @@ import (
 	"bufio"
 	"context"
 	"crypto/ecdsa"
+	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -68,6 +69,10 @@ type Options struct {
 	// RekorURL, if set with the pins, also searches that Rekor (online) for
 	// every anchor made with AnchorKey and checks each against the records.
 	RekorURL string
+	// PoCTokens are Proof-of-Control evidence tokens to check with
+	// pkg/pocverify against the pinned signer keys PoCKeys.
+	PoCTokens []PoCToken
+	PoCKeys   []ed25519.PublicKey
 }
 
 // Check is one line of the result.
@@ -116,6 +121,7 @@ type Result struct {
 	Root         string          `json:"checkpoint_root,omitempty"`
 	Witnesses    []WitnessResult `json:"witnesses"`
 	Anchor       *AnchorResult   `json:"anchor,omitempty"`
+	PoC          []PoCResult     `json:"poc_tokens,omitempty"`
 	Completeness Completeness    `json:"completeness"`
 	Disclosures  []string        `json:"disclosures"`
 	Manifest     Manifest        `json:"manifest"`
@@ -128,6 +134,7 @@ type Manifest struct {
 	Verifier       string            `json:"verifier"`
 	LogKey         string            `json:"pinned_log_key"`
 	WitnessKeys    []string          `json:"pinned_witness_keys"`
+	PoCKeys        []string          `json:"pinned_poc_keys,omitempty"`
 	Quorum         int               `json:"quorum"`
 	MaxAge         string            `json:"max_checkpoint_age"`
 	PriorState     string            `json:"prior_state,omitempty"`
@@ -171,6 +178,7 @@ func Run(ctx context.Context, o Options) *Result {
 		r.Manifest.WitnessKeys = append(r.Manifest.WitnessKeys, k.String())
 	}
 	defer r.finish()
+	defer r.pocTokens(o) // runs before finish, even if a log check returns early
 
 	// 1. Checkpoint.
 	raw, err := fetch(ctx, o, "checkpoint", 64<<10)
@@ -205,7 +213,6 @@ func Run(ctx context.Context, o Options) *Result {
 	// 2. Witness cosignatures: quorum and freshness.
 	r.witnesses(s, o, now)
 
-	// 3. Records reproduce the checkpoint.
 	// 3. Records reproduce the checkpoint (one streaming pass).
 	scan, err := r.scanRecords(ctx, o, c.Size)
 	if err != nil {
@@ -223,6 +230,7 @@ func Run(ctx context.Context, o Options) *Result {
 	r.prior(o, c, scan.leaves)
 
 	// 6. Completeness (disclosed, never part of the pass/fail).
+	// 7. PoC evidence tokens, if given: deferred above.
 	r.completeness(scan.acc, uint64(len(scan.leaves))-c.Size)
 
 	if o.StatePath != "" && r.overall() == Verified {

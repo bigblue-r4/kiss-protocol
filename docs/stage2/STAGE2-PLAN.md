@@ -41,7 +41,7 @@ Branch `stage2/pilot`. Everything below was run on the development workstation u
 | Lucid kept inside the research harness | **Done** | No pilot component references it |
 | Exportable verification report | **Done** | `--report` (single-file HTML, no scripts) and `--json` |
 | Costs, resources, maintenance | **Done (measured)** | `BENCHMARKS-AND-COST.md`. Prices are deliberately left as variables |
-| PoC compatibility | **Partial** | SHA-256 aligned. `pkg/pocverify` (PR #78) is not yet wired into the report |
+| PoC compatibility | **Partial** | SHA-256 aligned. `harborlight-verify` checks PoC evidence tokens with `pkg/pocverify` and reports them; the tokens are not tied to the pilot log |
 | No certification or Tier 3/4 claims | **Held** | Every document and report says so |
 
 ### Deliverables
@@ -83,7 +83,7 @@ Branch `stage2/pilot`. Everything below was run on the development workstation u
 
 1. Run the Compose path on a Docker host. This needs a host with Docker; the development workstation has none, and installing it needs an administrator.
 2. ~~Add the pilot binaries to `release.yml` (signatures, SBOM, provenance).~~ Done in the workflow; they first ship with the next tagged release.
-3. Wire `pkg/pocverify` (PR #78) into the report.
+3. ~~Wire `pkg/pocverify` (PR #78) into the report.~~ Done: `harborlight-verify --poc-key --poc-token`. The tokens are checked on their own, not tied to the pilot log.
 4. D13, and with approval, an independent witness.
 5. With approval, a first real anchor in the public Sigstore Rekor (it is permanent and public). Everything up to the upload is tested.
 
