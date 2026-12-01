@@ -32,7 +32,7 @@ Memory in the log and the verifier is about 32 bytes per record (leaf hashes) pl
 
 ## Cost per million events (method, not a quote)
 
-These are resource quantities per million events, from the table above. Multiply them by your own unit prices. Prices are deliberately not filled in: they depend on the provider, region and commitment, and must be looked up when quoting (`[TO VERIFY]`).
+These are resource quantities per million events, from the table above. Multiply them by your own unit prices; a worked example with published list prices follows. Re-check the prices when quoting: they depend on the provider, region and commitment, and they change.
 
 | Resource | Quantity per 1M events | Unit price | Cost |
 |---|---|---|---|
@@ -49,13 +49,43 @@ The fixed costs dominate, not the per-event costs:
 
 At pilot volumes (≤ 10⁷ events), compute per million events is a fraction of a vCPU-hour.
 
+### Worked example with published list prices (read 2026-11-30)
+
+List prices as published on the providers' pages on 2026-11-30, excluding tax, with no discounts or commitments. They are not quotes.
+
+| Provider | Item | List price | Source |
+|---|---|---|---|
+| DigitalOcean | Basic Droplet, 1 vCPU, 512 MiB, 10 GiB SSD, 500 GiB transfer included | $4.00/month, $0.00595/hour | digitalocean.com/pricing/droplets |
+| DigitalOcean | Volumes block storage | $10.00 per 100 GiB-month (implied $0.10/GiB-month) | digitalocean.com/pricing/volumes |
+| DigitalOcean | Outbound transfer beyond the included allowance | $0.01/GiB, no regional variation | docs.digitalocean.com/platform/billing/bandwidth |
+| Cloudflare | R2 Standard storage | $0.015/GB-month; 10 GB-month free | developers.cloudflare.com/r2/pricing |
+| Cloudflare | R2 reads (Class B, GetObject) | $0.36 per million; 10 million/month free | the same |
+| Cloudflare | R2 egress to the Internet | free | the same |
+| Hetzner | CPX02, 1 vCPU, 1 GB, 20 GB NVMe, at least 20 TB traffic included (EU) | from €5.49/month (HEL1), €6.49 (FSN1, NBG1); €0.0088/hour | hetzner.com/cloud/regular-performance |
+| AWS | EC2, EBS gp3, data transfer out | `[TO VERIFY]`: the per-region tables are rendered by JavaScript and were not read. AWS states a free 100 GB/month of data transfer out across services | aws.amazon.com/ec2/pricing/on-demand |
+
+**Per million events, on DigitalOcean with an R2 public copy:**
+
+| Resource | Quantity | Arithmetic | Cost |
+|---|---|---|---|
+| Operator compute | 0.016 vCPU-hours | 0.016 × $0.00595 | about $0.0001 |
+| Operator storage, DO volume | 1.56 GiB | 1.56 × $0.10 | about $0.16 per month retained |
+| Public copy on R2 instead of DO egress | 0.82 GiB | 0.82 × $0.015 | about $0.012 per month retained (inside the free 10 GB at pilot volumes) |
+| Egress per full verification, from DO | 0.11 GiB gzip | 0.11 × $0.01, after the 500 GiB included | about $0.001; $0 inside the allowance |
+| Egress per full verification, from R2 | a few GETs | free egress; Class B well inside the free tier | $0 |
+
+**Reading it:**
+- The per-event cost is cents per million events even with a year of retention. The fixed host is what you pay for: about $4–7 a month for the smallest DigitalOcean or Hetzner server.
+- Size the host for memory, not CPU. The log and the verifier each keep about 32 bytes per record, about 177 MiB at 10⁶ records in the benchmark. A 512 MiB host fits a pilot of a few million records; take 1–2 GiB above that. This sizing is extrapolated from one run, not measured.
+- Not included: TLS termination, backups, monitoring, an independent witness's own costs, and people time (below).
+
 ## Resources and maintenance (founder-led team)
 
 | Item | Effort | Notes |
 |---|---|---|
 | Build to this point | done | Packages `pkg/tlog` and `pkg/checkpoint`; the binaries `harborlight-log`, `harborlight-verify`, `harborlight-cf-adapter` and `harborlight-adversarial`; the demo, the Compose files and the documents |
 | Run the Compose path on a Docker host and fix what breaks | 0.25–0.5 ew | It needs a host with Docker. The development workstation has none |
-| Add the pilot binaries to the signed release (cosign, SBOM, provenance) | 0.25 ew | `release.yml` currently builds `witness` and `enforcer` only |
+| Add the pilot binaries to the signed release (cosign, SBOM, provenance) | done | In `release.yml` (#83); first shipped with the next tag |
 | Keep the pinned witness version current | about 1 h/month | Re-run the interop test (`HL_OMNIWITNESS=...`) on each bump |
 | Track C2SP spec changes (cosignature, ML-DSA-44) | about 1 h/month; ML-DSA support 0.5–1 ew when needed | |
 | Keep the Cloudflare field list current | about 1 h/quarter | The adapter keeps unknown fields; only the drop list is dataset-specific |
