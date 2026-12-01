@@ -16,12 +16,18 @@ const (
 )
 
 // WitnessHead is a witness tree head as signed by the witness: its signature
-// covers only size_be8 || root (see docs/gate-arch.md C1), so the timestamp
-// and prev_root are deliberately not carried.
+// covers only size_be8 || root for a legacy head (see docs/gate-arch.md C1),
+// and epoch, alg, size and root for a v2 head (Epoch 4 on, pkg/logepoch), so
+// the timestamp and prev_root are deliberately not carried. V, Epoch and Alg
+// are empty for a legacy (BLAKE3) head.
 type WitnessHead struct {
+	V         int    `json:"v,omitempty"`
+	Epoch     uint64 `json:"epoch,omitempty"`
+	Alg       string `json:"alg,omitempty"`
+	SigAlg    string `json:"sig_alg,omitempty"` // "ed25519" in a v2 head
 	Size      uint64 `json:"size"`
-	Root      string `json:"root"`       // hex BLAKE3 Merkle root
-	Sig       string `json:"sig"`        // hex ed25519 over size_be8 || root
+	Root      string `json:"root"`       // hex Merkle root (BLAKE3 legacy, SHA-256 from Epoch 4)
+	Sig       string `json:"sig"`        // hex ed25519 over the head's signed input
 	SignerKey string `json:"signer_key"` // hex; must be a pinned witness key
 }
 

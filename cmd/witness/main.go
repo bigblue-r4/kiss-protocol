@@ -55,6 +55,7 @@ import (
 	"github.com/bigblue-r4/kiss-protocol/internal/signer"
 	"github.com/bigblue-r4/kiss-protocol/internal/soul"
 	"github.com/bigblue-r4/kiss-protocol/internal/store"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 )
 
 const version = "3.4.0"
@@ -99,6 +100,8 @@ func main() {
 		cmdAudit()
 	case "accept":
 		cmdAccept()
+	case "epoch":
+		os.Exit(cmdEpoch(os.Args[2:], os.Stdout, os.Stderr))
 	case "watchdog":
 		cmdWatchdog()
 	case "version", "--version", "-v":
@@ -136,6 +139,9 @@ Usage:
   witness accept <list|request|sign|submit|revoke|keygen>
                                   Approve known drift (run 'witness accept' for help)
   witness audit [--max-lag N] [--pubkey HEX] Compare local Merkle log to transparency mirror
+  witness epoch <prepare|sign|verify>
+                                  Join a new log epoch (SHA-256 from Epoch 4) to the
+                                  previous one with a signed transition record
   witness version                 Print version
 
 Verifier flags (verify, prove, prove-consistency, verify-consistency, audit, export, verify-export):
@@ -156,11 +162,25 @@ Run init as the same user as the witness daemon, with the same /proc visibility.
 Do not run init as root if the service runs as the witness user: different users
 may see different executable paths and cause persistent false process drift.
 Existing genesis is not rewritten by installing an updated witness binary.
+
+A new epoch (Epoch 4 and later: log_epoch and log_hash_alg "sha-256" in the
+config, and a new, empty primary_dir) needs the previous epoch's final head:
+
+  --prev-head FILE    the previous epoch's final signed tree-head.json
+  --prev-pubkey HEX   the previous epoch's witness key (repeatable)
+  --no-prev-epoch     a first deployment: no previous epoch to join
+
+With --prev-head, record 1 of the new log names that head (epoch_transition).
+Then start the witness and run 'witness epoch prepare' (docs/epoch4-migration.md).
 `
 
 // ── init ─────────────────────────────────────────────────────────────────────
 
 func cmdInit() {
+	initFlags, err := parseInitFlags(os.Args[2:])
+	if err != nil {
+		fatal("init: %v\n\n%s", err, initUsage)
+	}
 	fmt.Println()
 	fmt.Println("  Loading soul file…")
 	if !soul.Exists() {
@@ -204,6 +224,12 @@ func cmdInit() {
 	if err := cfg.ValidateWatch(); err != nil {
 		fatal("config: %v", err)
 	}
+	params := logParams(cfg)
+	transition, err := initTransition(params, initFlags)
+	if err != nil {
+		fatal("init: %v", err)
+	}
+	fmt.Printf("[witness] Log: %s\n", params)
 	extra := genesis.Watch{Files: cfg.WatchFiles, Dirs: cfg.WatchDirs}
 	for _, p := range append(append([]string(nil), extra.Files...), extra.Dirs...) {
 		// A typo here would silently leave the path unwatched for the whole log.
@@ -277,9 +303,20 @@ func cmdInit() {
 	}
 	mustWrite(filepath.Join(cfg.PrimaryDir, "genesis.enc"), snapEnc)
 
-	s, err := store.Open(cfg.PrimaryDir, key, nil)
+	s, err := store.OpenEpoch(cfg.PrimaryDir, key, nil, nil, params)
 	if err != nil {
 		fatal("open store: %v", err)
+	}
+	if transition != nil {
+		if s.LeafCount() != 0 {
+			fatal("init: %s already has records; a new epoch starts in a new, empty primary_dir", cfg.PrimaryDir)
+		}
+		// Record 1 of the new epoch names the previous epoch's final head.
+		if err := s.Append("SYSTEM", logepoch.TransitionEvent, logepoch.TransitionSource, transition); err != nil {
+			fatal("write epoch transition record: %v", err)
+		}
+		fmt.Printf("[witness] Record 1: epoch_transition from epoch %d (%s, size %d, root %s)\n",
+			transition.FromEpoch, transition.FromAlg, transition.FromSize, transition.FromRoot)
 	}
 	genesisStatus := "CLEAN"
 	if !snap.Clean() {
@@ -384,7 +421,7 @@ func cmdStart() {
 			trustedKeys = append(trustedKeys, e.PubKey)
 		}
 	}
-	s, err := store.OpenTrusting(cfg.PrimaryDir, key, signerInst, trustedKeys)
+	s, err := store.OpenEpoch(cfg.PrimaryDir, key, signerInst, trustedKeys, logParams(cfg))
 	if errors.Is(err, store.ErrUnexpectedSigner) {
 		fatal("open store: %v\n\nIf you rotated the signing key, add the previous public key (the head key above)\n"+
 			"to %s as a line '<label> <hex-key>' and start again.", err, soul.AllowlistPath())
@@ -891,7 +928,7 @@ func cmdMigrate() {
 		srcDir = os.Args[2]
 	}
 
-	s, err := store.Open(cfg.PrimaryDir, key, nil)
+	s, err := store.OpenEpoch(cfg.PrimaryDir, key, nil, nil, logParams(cfg))
 	if err != nil {
 		fatal("open store: %v", err)
 	}

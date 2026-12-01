@@ -34,6 +34,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"github.com/bigblue-r4/kiss-protocol/pkg/tlog"
 )
 
@@ -77,8 +78,31 @@ type Result struct {
 	TreeID         string // Rekor shard, from its checkpoint origin
 }
 
-// Digest is the artifact hash anchored for a checkpoint body.
+// Digest is the artifact hash anchored for a checkpoint body. Pilot
+// checkpoints (pkg/checkpoint) are always over a SHA-256 tree (pkg/tlog).
 func Digest(checkpointBody []byte) [32]byte { return sha256.Sum256(checkpointBody) }
+
+// ErrNotSHA256Head refuses to anchor a Witness head that is not a SHA-256
+// (Epoch 4 or later, v2) head. Legacy BLAKE3 heads are never anchored: a
+// public anchor must be over a tree any verifier can recompute with the
+// draft's registered algorithms (WP-1, docs/poc/WP1-HASH-DECISION.md).
+var ErrNotSHA256Head = errors.New("rekor: only a SHA-256 Witness head (Epoch 4 or later) is anchored; legacy BLAKE3 heads are not")
+
+// WitnessHeadDigest is the artifact hash anchored for a Witness tree head:
+// SHA-256 of the head's v2 signed input (logepoch.SigInputV2: epoch, alg,
+// size, root), so the anchor binds the epoch and algorithm too. It refuses
+// anything but a well-formed SHA-256 head (ErrNotSHA256Head). Uploading the
+// digest is Upload's job; nothing here contacts a Rekor instance.
+func WitnessHeadDigest(h logepoch.Head) ([32]byte, error) {
+	if h.Legacy() || h.Alg != logepoch.AlgSHA256 || h.CheckFormat() != nil {
+		return [32]byte{}, ErrNotSHA256Head
+	}
+	root, err := h.RootBytes()
+	if err != nil {
+		return [32]byte{}, err
+	}
+	return sha256.Sum256(h.SigInput(root)), nil
+}
 
 // ParsePublicKey reads an ECDSA P-256 public key (PEM "PUBLIC KEY").
 func ParsePublicKey(pemBytes []byte) (*ecdsa.PublicKey, error) {

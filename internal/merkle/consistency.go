@@ -12,9 +12,19 @@ type ConsistencyProof struct {
 	Path    [][32]byte `json:"path"`
 }
 
+// ProveConsistency is BLAKE3.ProveConsistency (legacy, epochs ≤3).
+func ProveConsistency(leaves [][32]byte, oldSize uint64) (ConsistencyProof, error) {
+	return BLAKE3.ProveConsistency(leaves, oldSize)
+}
+
+// VerifyConsistency is BLAKE3.VerifyConsistency (legacy, epochs ≤3).
+func VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof) error {
+	return BLAKE3.VerifyConsistency(oldRoot, newRoot, proof)
+}
+
 // ProveConsistency generates a consistency proof from the first oldSize leaves
 // to all of leaves. oldSize must satisfy 0 < oldSize <= len(leaves).
-func ProveConsistency(leaves [][32]byte, oldSize uint64) (ConsistencyProof, error) {
+func (a Alg) ProveConsistency(leaves [][32]byte, oldSize uint64) (ConsistencyProof, error) {
 	n := uint64(len(leaves))
 	if oldSize == 0 || oldSize > n {
 		return ConsistencyProof{}, errors.New("merkle: consistency old size out of range")
@@ -22,31 +32,31 @@ func ProveConsistency(leaves [][32]byte, oldSize uint64) (ConsistencyProof, erro
 	return ConsistencyProof{
 		OldSize: oldSize,
 		NewSize: n,
-		Path:    subproof(oldSize, leaves, true),
+		Path:    a.subproof(oldSize, leaves, true),
 	}, nil
 }
 
 // subproof is SUBPROOF(m, D[n], b) from RFC 6962 §2.1.2. complete is true
 // while the subtree being descended is exactly the old tree's left edge, so
 // its hash is known to the verifier and is omitted.
-func subproof(m uint64, leaves [][32]byte, complete bool) [][32]byte {
+func (a Alg) subproof(m uint64, leaves [][32]byte, complete bool) [][32]byte {
 	n := uint64(len(leaves))
 	if m == n {
 		if complete {
 			return nil
 		}
-		return [][32]byte{subtreeRoot(leaves)}
+		return [][32]byte{a.subtreeRoot(leaves)}
 	}
 	k := splitPoint(n)
 	if m <= k {
-		return append(subproof(m, leaves[:k], complete), subtreeRoot(leaves[k:]))
+		return append(a.subproof(m, leaves[:k], complete), a.subtreeRoot(leaves[k:]))
 	}
-	return append(subproof(m-k, leaves[k:], false), subtreeRoot(leaves[:k]))
+	return append(a.subproof(m-k, leaves[k:], false), a.subtreeRoot(leaves[:k]))
 }
 
 // VerifyConsistency checks that oldRoot (tree size proof.OldSize) is a prefix
 // of newRoot (tree size proof.NewSize). It never panics on untrusted input.
-func VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof) error {
+func (a Alg) VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof) error {
 	m, n, path := proof.OldSize, proof.NewSize, proof.Path
 	switch {
 	case m == 0:
@@ -84,14 +94,14 @@ func VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof) error 
 			return errors.New("merkle: consistency proof too long")
 		}
 		if fn&1 == 1 || fn == sn {
-			fr = HashNode(c, fr)
-			sr = HashNode(c, sr)
+			fr = a.HashNode(c, fr)
+			sr = a.HashNode(c, sr)
 			for fn&1 == 0 && fn != 0 {
 				fn >>= 1
 				sn >>= 1
 			}
 		} else {
-			sr = HashNode(sr, c)
+			sr = a.HashNode(sr, c)
 		}
 		fn >>= 1
 		sn >>= 1

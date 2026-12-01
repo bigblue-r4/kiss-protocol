@@ -46,11 +46,12 @@ func forgeHead(t *testing.T, dir string, s *testDevSigner) {
 	}
 	leaves := make([][32]byte, len(entries))
 	for i, e := range entries {
-		leaves[i] = leafHash(e)
+		leaves[i] = leafHash(merkle.BLAKE3, e)
 	}
 	root := merkle.Root(leaves)
-	mac := computeMAC(testKey(), uint64(len(leaves)), root)
-	head := TreeHead{Size: uint64(len(leaves)), Root: hex.EncodeToString(root[:]), MAC: hex.EncodeToString(mac[:])}
+	head := TreeHead{Size: uint64(len(leaves)), Root: hex.EncodeToString(root[:])}
+	mac := computeMAC(testKey(), head, root)
+	head.MAC = hex.EncodeToString(mac[:])
 	if s != nil {
 		sig, _ := s.Sign(treeHeadSigInput(uint64(len(leaves)), root))
 		head.Signature = hex.EncodeToString(sig)

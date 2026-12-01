@@ -163,17 +163,19 @@ func grown(t *testing.T, dir string, n, edit int) []store.Entry {
 }
 
 func TestFrontierMatchesMerkle(t *testing.T) {
-	var f frontier
-	var leaves [][32]byte
-	if f.root() != merkle.Root(nil) {
-		t.Fatal("empty frontier root differs")
-	}
-	for i := 0; i < 300; i++ {
-		l := merkle.HashLeaf([]byte(fmt.Sprint(i)))
-		leaves = append(leaves, l)
-		f.push(l)
-		if f.root() != merkle.Root(leaves) {
-			t.Fatalf("size %d: frontier root differs from merkle.Root", i+1)
+	for _, alg := range []merkle.Alg{merkle.BLAKE3, merkle.SHA256} {
+		f := frontier{alg: alg}
+		var leaves [][32]byte
+		if f.root() != alg.Root(nil) {
+			t.Fatalf("%s: empty frontier root differs", alg)
+		}
+		for i := 0; i < 300; i++ {
+			l := alg.HashLeaf([]byte(fmt.Sprint(i)))
+			leaves = append(leaves, l)
+			f.push(l)
+			if f.root() != alg.Root(leaves) {
+				t.Fatalf("%s size %d: frontier root differs from merkle.Root", alg, i+1)
+			}
 		}
 	}
 }

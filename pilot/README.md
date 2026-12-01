@@ -55,7 +55,7 @@ docker compose -f pilot/compose.yaml down -v                # removes everything
 | `harborlight-log` | Puts each feed line, in plaintext, into an RFC 6962 SHA-256 Merkle log. Signs a C2SP checkpoint every interval and has it cosigned by the witness. Serves the public directory read-only on :8080 | built here |
 | `omniwitness` | A C2SP `tlog-witness`: it cosigns a checkpoint only if a consistency proof shows it extends the last one it cosigned | [transparency-dev/witness](https://github.com/transparency-dev/witness), unmodified, Apache-2.0 |
 | `harborlight-verify` | The standalone verifier. It needs the public directory and public keys only | built here |
-| `harborlight-adversarial` | 29 attacks, each with its expected verifier result (2 are pinned known limits) | built here |
+| `harborlight-adversarial` | 41 attacks, each with its expected verifier result: 29 on the pilot log (2 are pinned known limits) and 12 on the Witness log's Epoch 3 → 4 transition | built here |
 
 ## Verify independently
 

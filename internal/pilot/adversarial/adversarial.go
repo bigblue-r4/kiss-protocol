@@ -36,7 +36,11 @@ const origin = "pilot.example/adversarial-log"
 type Case struct {
 	ID, Attack, Expect string
 	Run                func(e *Env) (*verify.Result, error)
-	ExpectStatus       verify.Status
+	// RunStatus is set instead of Run by a case that needs no pilot
+	// deployment (the Witness log epoch cases): it builds its own state in
+	// dir and returns the verifier's status and summary.
+	RunStatus    func(dir string) (verify.Status, string, error)
+	ExpectStatus verify.Status
 	// KnownLimit marks an attack the pilot does not stop under the stated
 	// conditions. The case pins that behaviour so it stays documented; it
 	// passes when the verifier behaves as disclosed, not when it is safe.
@@ -274,7 +278,7 @@ func Cases() []Case {
 			return e.Verify(d, nil), nil
 		}
 	}
-	return []Case{
+	return append([]Case{
 		{ID: "A01-baseline", Attack: "none: honest log, fresh witness cosignature", ExpectStatus: verify.Verified, Run: honest},
 		{ID: "A02-modify", Attack: "change one field of one record", ExpectStatus: verify.Failed, Run: edit(func(l [][]byte) [][]byte {
 			l[7] = bytes.Replace(l[7], []byte(`"allow"`), []byte(`"block"`), 1)
@@ -521,7 +525,7 @@ func Cases() []Case {
 			e.Rekor.Down = true
 			return e.Verify(e.Public(), e.pinRekor(true)), nil
 		}},
-	}
+	}, epochCases()...)
 }
 
 // Run executes every case in a fresh environment under dir.
@@ -531,6 +535,14 @@ func Run(dir string) ([]Outcome, error) {
 		d := filepath.Join(dir, c.ID)
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return nil, err
+		}
+		if c.RunStatus != nil {
+			got, summary, err := c.RunStatus(d)
+			if err != nil {
+				return nil, fmt.Errorf("%s: %w", c.ID, err)
+			}
+			out = append(out, Outcome{ID: c.ID, Attack: c.Attack, Expect: c.ExpectStatus, Got: got, Pass: got == c.ExpectStatus, KnownLimit: c.KnownLimit, Summary: summary})
+			continue
 		}
 		e, err := newEnv(d)
 		if err != nil {

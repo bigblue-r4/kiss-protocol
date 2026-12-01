@@ -119,6 +119,7 @@ jobs:
           - { pkg: ./internal/merkle/, target: FuzzVerifyAdversarial }
           - { pkg: ./internal/merkle/, target: FuzzVerifyConsistencyAdversarial }
           - { pkg: ./pkg/pocverify/, target: FuzzParseCanonical }
+          - { pkg: ./pkg/logepoch/, target: FuzzVerifyBundle }
           - { pkg: ./pkg/tlog/, target: FuzzVerifyConsistency }
           - { pkg: ./pkg/checkpoint/, target: FuzzOpen }
           - { pkg: ./internal/pilot/rekor/, target: FuzzVerifyEntry }
@@ -175,6 +176,7 @@ jobs:
           - { pkg: ./internal/merkle/, target: FuzzConsistency }
           - { pkg: ./internal/merkle/, target: FuzzVerifyConsistencyAdversarial }
           - { pkg: ./pkg/pocverify/, target: FuzzParseCanonical }
+          - { pkg: ./pkg/logepoch/, target: FuzzVerifyBundle }
           - { pkg: ./pkg/tlog/, target: FuzzVerifyConsistency }
           - { pkg: ./pkg/checkpoint/, target: FuzzOpen }
           - { pkg: ./internal/pilot/rekor/, target: FuzzVerifyEntry }

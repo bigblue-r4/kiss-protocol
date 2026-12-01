@@ -129,12 +129,16 @@ func ReadLeaves(r io.Reader) ([][32]byte, error) {
 // ErrLeafRootMismatch: the feed's first size leaves do not give the head's root.
 var ErrLeafRootMismatch = errors.New("leaf feed root does not match the signed head: history differs from the leaves held")
 
-// VerifyLeafRoot checks that the first size leaves of the feed produce root.
-func VerifyLeafRoot(leaves [][32]byte, size uint64, root [32]byte) error {
+// VerifyLeafRoot checks that the first size leaves of the feed produce root
+// under alg, the log's tree algorithm (from its head).
+func VerifyLeafRoot(alg merkle.Alg, leaves [][32]byte, size uint64, root [32]byte) error {
+	if !alg.Valid() {
+		return errors.New("mirror: no hash algorithm for the leaf feed")
+	}
 	if size > uint64(len(leaves)) {
 		return fmt.Errorf("leaf feed has %d leaves, head claims %d", len(leaves), size)
 	}
-	if merkle.Root(leaves[:size]) != root {
+	if alg.Root(leaves[:size]) != root {
 		return ErrLeafRootMismatch
 	}
 	return nil

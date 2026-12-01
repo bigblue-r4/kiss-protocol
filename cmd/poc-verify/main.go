@@ -3,6 +3,10 @@
 //
 //	poc-verify --pubkey HEX TOKEN.json...   exit 0 all valid, 1 any rejected, 2 usage/IO
 //	poc-verify --vectors DIR                run an upstream vectors/manifest.json
+//	poc-verify --transition BUNDLE --prev-head HEADFILE \
+//	    --operator-pubkey HEX --prev-pubkey HEX --pubkey HEX
+//	                                        check a Witness log epoch transition
+//	                                        (Epoch 3 BLAKE3 → Epoch 4 SHA-256)
 package main
 
 import (
@@ -39,8 +43,20 @@ func run(args []string, stdout, stderr io.Writer) int {
 	var keys keyList
 	fs.Var(&keys, "pubkey", "trusted signer key, hex (repeatable)")
 	vectors := fs.String("vectors", "", "run every vector listed in DIR/manifest.json")
+	var opKeys, prevKeys keyList
+	fs.Var(&opKeys, "operator-pubkey", "with --transition: trusted operator key, hex (repeatable)")
+	fs.Var(&prevKeys, "prev-pubkey", "with --transition: old epoch witness key, hex (repeatable)")
+	transition := fs.String("transition", "", "check an epoch-transition bundle (new epoch key: --pubkey)")
+	prevHead := fs.String("prev-head", "", "with --transition: the old epoch's final signed head, from your own copy")
 	if err := fs.Parse(args); err != nil {
 		return 2
+	}
+	if *transition != "" {
+		if fs.NArg() != 0 || *vectors != "" || *prevHead == "" || len(opKeys) == 0 || len(prevKeys) == 0 || len(keys) == 0 {
+			fmt.Fprintln(stderr, "usage: poc-verify --transition BUNDLE --prev-head HEADFILE --operator-pubkey HEX --prev-pubkey HEX --pubkey HEX")
+			return 2
+		}
+		return runTransition(*transition, *prevHead, pocverify.TransitionKeys{Operator: opKeys, Prev: prevKeys, New: keys}, stdout, stderr)
 	}
 	if *vectors != "" {
 		if fs.NArg() != 0 {
@@ -72,6 +88,29 @@ func run(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	return rc
+}
+
+func runTransition(bundlePath, headPath string, k pocverify.TransitionKeys, stdout, stderr io.Writer) int {
+	b, err := os.ReadFile(bundlePath)
+	if err != nil {
+		fmt.Fprintf(stderr, "poc-verify: %v\n", err)
+		return 2
+	}
+	h, err := os.ReadFile(headPath)
+	if err != nil {
+		fmt.Fprintf(stderr, "poc-verify: %v\n", err)
+		return 2
+	}
+	r := pocverify.VerifyTransition(b, h, k)
+	if !r.OK() {
+		fmt.Fprintf(stdout, "REJECTED  %s  [%s] %s\n", bundlePath, r.Code, r.Detail)
+		return 1
+	}
+	fmt.Fprintf(stdout, "VALID     %s\n", bundlePath)
+	for _, n := range r.Notes {
+		fmt.Fprintf(stdout, "          note: %s\n", n)
+	}
+	return 0
 }
 
 type manifest struct {

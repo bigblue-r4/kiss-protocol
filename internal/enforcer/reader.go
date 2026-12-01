@@ -30,7 +30,6 @@ import (
 	"encoding/json"
 	"time"
 
-	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
 	"github.com/bigblue-r4/kiss-protocol/internal/store"
 )
 
@@ -114,12 +113,18 @@ func (r *TailReader) poll() {
 		return
 	}
 
+	// The log's tree algorithm, from its head (BLAKE3 for a legacy log,
+	// SHA-256 from Epoch 4). No head yet: nothing to deliver.
+	p, ok, err := store.DirParams(r.dir)
+	if err != nil || !ok {
+		return
+	}
 	// Recompute the full leaf set so we can provide verified hashes and
 	// detect any truncation or reordering of the on-disk log.
 	leaves := make([][32]byte, len(entries))
 	for i, e := range entries {
 		b, _ := json.Marshal(e)
-		leaves[i] = merkle.HashLeaf(b)
+		leaves[i] = p.Alg.HashLeaf(b)
 	}
 
 	for i, e := range entries {

@@ -2,9 +2,14 @@
 //
 // Each entry is encrypted with AES-256-GCM and stored as a framed record
 // (4-byte big-endian length prefix). Separately, a tree head file holds the
-// current Merkle root and a BLAKE3-keyed MAC over (size || root), which
-// catches any tampering with the tree head itself. Phase 2 upgrades the MAC
-// to an ed25519 signature from a hardware-bound key.
+// current Merkle root and a MAC over (size || root), which catches any
+// tampering with the tree head itself, and an ed25519 signature when a signer
+// is configured.
+//
+// A log has fixed epoch parameters (Params): legacy logs (epochs 1–3) hash
+// with BLAKE3 and keep the original head format; from Epoch 4 the tree is
+// SHA-256, and the head records its epoch and algorithm and is signed and
+// MAC'd over them (HMAC-SHA-256). See pkg/logepoch.
 //
 // The Merkle tree is rebuilt from the decrypted leaf data on Open, so an
 // attacker who rewrites encrypted records without also rewriting the tree
@@ -15,6 +20,8 @@ package store
 import (
 	"bytes"
 	"crypto/ed25519"
+	"crypto/hmac"
+	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
@@ -33,6 +40,7 @@ import (
 	"github.com/bigblue-r4/kiss-protocol/internal/fsutil"
 	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
 	"github.com/bigblue-r4/kiss-protocol/internal/signer"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 )
 
 const (
@@ -70,23 +78,21 @@ var ErrUnexpectedSigner = errors.New("tree head signed by a key that is neither 
 // ErrHeadNotSigned reports a missing signature when verification pins are required.
 var ErrHeadNotSigned = errors.New("tree head is not signed")
 
-// TreeHead is the Merkle log head stored at tree-head.json.
-type TreeHead struct {
-	Size      uint64 `json:"size"`
-	Root      string `json:"root"`      // hex-encoded 32-byte BLAKE3 root
-	PrevRoot  string `json:"prev_root"` // root of the immediately prior head; "" for size==0
-	Timestamp string `json:"ts"`
-	MAC       string `json:"mac"`                  // BLAKE3-keyed(machineKey, size_be8 || root)
-	Signature string `json:"sig,omitempty"`        // ed25519 sig over (size_be8 || root), Phase 2+
-	SignerKey string `json:"signer_key,omitempty"` // hex pubkey corresponding to Signature
-}
+// TreeHead is the Merkle log head stored at tree-head.json. Legacy heads
+// (epochs 1–3) have no v, epoch or alg and are byte-for-byte the original
+// format: root is BLAKE3, mac is BLAKE3-keyed(machineKey, size_be8 || root),
+// sig is Ed25519 over size_be8 || root. From Epoch 4 (v 2) root is SHA-256,
+// and mac and sig cover logepoch.SigInputV2 (epoch, alg, size, root); mac is
+// HMAC-SHA-256 with the machine key.
+type TreeHead = logepoch.Head
 
 // Store is an encrypted, append-only Merkle log.
 type Store struct {
 	mu  sync.Mutex
 	dir string
 	key []byte
-	s   signer.Signer // nil → BLAKE3-MAC mode (Phase 1)
+	s   signer.Signer // nil → MAC-only heads (Phase 1)
+	p   Params        // fixed for the log's life
 	// trusted: other keys whose heads are accepted when s is set (see OpenTrusting).
 	trusted []ed25519.PublicKey
 	pinned  []ed25519.PublicKey
@@ -108,6 +114,9 @@ type Store struct {
 // Phase 1 BLAKE3-keyed MAC only (acceptable for read-only opens or testing).
 // If existing entries are present it rebuilds the Merkle tree and verifies
 // the stored tree head. Returns an error if integrity fails.
+//
+// Open is for legacy logs (Params Legacy): it refuses a log whose head
+// records an epoch (ErrEpochMismatch). Use OpenEpoch for Epoch 4 and later.
 func Open(dir string, key []byte, s signer.Signer) (*Store, error) {
 	return OpenTrusting(dir, key, s, nil)
 }
@@ -117,7 +126,18 @@ func Open(dir string, key []byte, s signer.Signer) (*Store, error) {
 // rotation the existing head is signed by the old key; with the old key
 // trusted it opens, and the next Append signs with s. Ignored when s is nil.
 func OpenTrusting(dir string, key []byte, s signer.Signer, trusted []ed25519.PublicKey) (*Store, error) {
-	return openStore(dir, key, s, trusted, nil)
+	return openStore(dir, key, s, trusted, nil, Legacy)
+}
+
+// OpenEpoch is OpenTrusting for a log with declared parameters p. A new
+// (empty) log is created with p; an existing log must already have p
+// (ErrEpochMismatch otherwise). p is checked first: BLAKE3 only for
+// epochs ≤3, SHA-256 from Epoch 4.
+func OpenEpoch(dir string, key []byte, s signer.Signer, trusted []ed25519.PublicKey, p Params) (*Store, error) {
+	if err := p.Check(); err != nil {
+		return nil, fmt.Errorf("store: %w", err)
+	}
+	return openStore(dir, key, s, trusted, nil, p)
 }
 
 // OpenPinned opens the log read-only for verification (verify, prove, audit).
@@ -135,7 +155,7 @@ func OpenPinned(dir string, key []byte, pinned []ed25519.PublicKey) (*Store, err
 	if err != nil {
 		return nil, fmt.Errorf("store: tree head integrity: %w", err)
 	}
-	st := &Store{dir: dir, key: key, pinned: pinned, readOnly: true, uncovered: v.uncovered, leaves: v.leaves}
+	st := &Store{dir: dir, key: key, p: v.params, pinned: pinned, readOnly: true, uncovered: v.uncovered, leaves: v.leaves}
 	if n := len(v.entries); n > 0 {
 		st.last, st.hasLast, st.seq = v.entries[n-1], true, v.entries[n-1].Seq
 	}
@@ -148,6 +168,7 @@ const readOnlyAttempts = 5
 
 // committedLog is the log as covered by its stored head.
 type committedLog struct {
+	params    Params // from the stored head; zero for a log with no head
 	entries   []Entry
 	leaves    [][32]byte
 	uncovered Uncovered
@@ -184,6 +205,10 @@ func readCommitted(dir string, key []byte, pinned []ed25519.PublicKey) (committe
 			}
 			return committedLog{uncovered: Uncovered{Bytes: size}}, nil
 		}
+		p, err := HeadParams(head)
+		if err != nil {
+			return committedLog{}, fmt.Errorf("tree head: %w", err)
+		}
 		if uint64(len(entries)) < head.Size {
 			lastErr = fmt.Errorf("tree head size mismatch: stored %d, log has %d", head.Size, len(entries))
 			continue
@@ -191,7 +216,7 @@ func readCommitted(dir string, key []byte, pinned []ed25519.PublicKey) (committe
 		entries = entries[:head.Size]
 		leaves := make([][32]byte, len(entries))
 		for j, e := range entries {
-			leaves[j] = leafHash(e)
+			leaves[j] = leafHash(p.Alg, e)
 		}
 		if err := checkTreeHead(head, key, nil, nil, pinned, leaves); err != nil {
 			return committedLog{}, err
@@ -201,7 +226,7 @@ func readCommitted(dir string, key []byte, pinned []ed25519.PublicKey) (committe
 			cut = ends[len(entries)-1]
 		}
 		u := Uncovered{Records: len(ends) - len(entries), Bytes: size - cut}
-		return committedLog{entries: entries, leaves: leaves, uncovered: u}, nil
+		return committedLog{params: p, entries: entries, leaves: leaves, uncovered: u}, nil
 	}
 	return committedLog{}, lastErr
 }
@@ -214,9 +239,21 @@ type Uncovered struct {
 	Bytes   int64 // all bytes after the covered records, those included
 }
 
-func openStore(dir string, key []byte, s signer.Signer, trusted, pinned []ed25519.PublicKey) (*Store, error) {
+func openStore(dir string, key []byte, s signer.Signer, trusted, pinned []ed25519.PublicKey, p Params) (*Store, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
+	}
+	// The stored head records the log's parameters (a v1 head: legacy). They
+	// must be the declared ones before any leaf is hashed: hashing an Epoch 4
+	// log with BLAKE3, or the reverse, would only show up as a root mismatch.
+	if h, err := readStoredHead(dir); err == nil {
+		got, err := HeadParams(h)
+		if err != nil {
+			return nil, fmt.Errorf("store: tree head: %w", err)
+		}
+		if !p.matches(got) {
+			return nil, fmt.Errorf("%w: the log is %s, opened as %s", ErrEpochMismatch, got, p)
+		}
 	}
 
 	path := filepath.Join(dir, logFilename)
@@ -228,7 +265,7 @@ func openStore(dir string, key []byte, s signer.Signer, trusted, pinned []ed2551
 	// Rebuild Merkle tree from decrypted entry data.
 	leaves := make([][32]byte, len(entries))
 	for i, e := range entries {
-		leaves[i] = leafHash(e)
+		leaves[i] = leafHash(p.Alg, e)
 	}
 
 	// A crash between writing a record and writing its head leaves exactly one
@@ -296,8 +333,12 @@ func openStore(dir string, key []byte, s signer.Signer, trusted, pinned []ed2551
 		}
 	}
 
-	return &Store{dir: dir, key: key, s: s, trusted: trusted, pinned: pinned, unsignedHead: unsigned, recovered: rec, last: last, hasLast: len(entries) > 0, seq: seq, leaves: leaves, f: f}, nil
+	return &Store{dir: dir, key: key, s: s, p: p, trusted: trusted, pinned: pinned, unsignedHead: unsigned, recovered: rec, last: last, hasLast: len(entries) > 0, seq: seq, leaves: leaves, f: f}, nil
 }
+
+// Params returns the log's epoch parameters (for OpenPinned, those its head
+// records; zero for a read-only open of a log with no head).
+func (s *Store) Params() Params { return s.p }
 
 // Recovery describes a crash tail removed from the log when it was opened.
 type Recovery struct {
@@ -331,7 +372,7 @@ func (s *Store) RootAt(size uint64) (string, error) {
 	if size > uint64(len(s.leaves)) {
 		return "", fmt.Errorf("store: size %d exceeds log size %d", size, len(s.leaves))
 	}
-	root := merkle.Root(s.leaves[:size])
+	root := s.p.Alg.Root(s.leaves[:size])
 	return hex.EncodeToString(root[:]), nil
 }
 
@@ -428,9 +469,9 @@ func (s *Store) Append(level, event, source string, data interface{}) error {
 		return fmt.Errorf("store: sync log: %w", err)
 	}
 
-	s.leaves = append(s.leaves, leafHash(e))
+	s.leaves = append(s.leaves, leafHash(s.p.Alg, e))
 	s.last, s.hasLast = e, true
-	return writeTreeHead(s.dir, s.key, s.s, s.leaves)
+	return writeTreeHead(s.dir, s.key, s.s, s.p, s.leaves)
 }
 
 // Close flushes and closes the log.
@@ -449,15 +490,28 @@ func (s *Store) Path() string {
 	return filepath.Join(s.dir, logFilename)
 }
 
-// Head returns the current tree head.
+// Head returns the current tree head (unsigned; with the log's epoch and
+// algorithm when it is not a legacy log).
 func (s *Store) Head() TreeHead {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	root := merkle.Root(s.leaves)
-	return TreeHead{
+	if !s.p.Alg.Valid() {
+		return TreeHead{} // read-only open of a log with no head
+	}
+	root := s.p.Alg.Root(s.leaves)
+	h := TreeHead{
 		Size:      uint64(len(s.leaves)),
 		Root:      hex.EncodeToString(root[:]),
 		Timestamp: time.Now().UTC().Format(time.RFC3339),
+	}
+	setParams(&h, s.p)
+	return h
+}
+
+// setParams records non-legacy parameters in a head (v2).
+func setParams(h *TreeHead, p Params) {
+	if !p.legacy() {
+		h.V, h.Epoch, h.Alg = logepoch.HeadV2, p.Epoch, p.Alg.String()
 	}
 }
 
@@ -484,7 +538,7 @@ func (s *Store) VerifyIntegrity() (uint64, error) {
 	}
 	leaves := make([][32]byte, len(entries))
 	for i, e := range entries {
-		leaves[i] = leafHash(e)
+		leaves[i] = leafHash(s.p.Alg, e)
 	}
 	if len(leaves) == 0 && len(s.pinned) == 0 {
 		return 0, nil
@@ -492,11 +546,17 @@ func (s *Store) VerifyIntegrity() (uint64, error) {
 	if err := verifyTreeHead(s.dir, s.key, s.s, s.trusted, s.pinned, leaves); err != nil {
 		return 0, err
 	}
+	if h, err := readStoredHead(s.dir); err == nil {
+		if got, err := HeadParams(h); err != nil || !s.p.matches(got) {
+			return 0, fmt.Errorf("%w: head changed to %s while open as %s", ErrEpochMismatch, got, s.p)
+		}
+	}
 	return uint64(len(leaves)), nil
 }
 
 // InclusionProof returns an inclusion proof for the entry at the given
-// 0-based leaf index, along with the entry itself.
+// 0-based leaf index, along with the entry itself. The proof is under the
+// log's own algorithm (Params().Alg).
 func (s *Store) InclusionProof(index uint64) (merkle.Proof, Entry, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -515,9 +575,9 @@ func (s *Store) InclusionProof(index uint64) (merkle.Proof, Entry, error) {
 	}
 	leaves := make([][32]byte, len(entries))
 	for i, e := range entries {
-		leaves[i] = leafHash(e)
+		leaves[i] = leafHash(s.p.Alg, e)
 	}
-	proof, err := merkle.Prove(leaves, index)
+	proof, err := s.p.Alg.Prove(leaves, index)
 	if err != nil {
 		return merkle.Proof{}, Entry{}, err
 	}
@@ -598,21 +658,21 @@ func quarantineTail(path string, from, to int64) (string, error) {
 	return q, os.Truncate(path, from)
 }
 
-// leafHash returns the Merkle leaf hash for an entry.
-// It hashes the canonical JSON encoding of the entry so that the hash is
-// computable from plaintext — no encryption key required to verify the tree.
-func leafHash(e Entry) [32]byte {
+// leafHash returns the Merkle leaf hash for an entry under the log's
+// algorithm. It hashes the canonical JSON encoding of the entry so that the
+// hash is computable from plaintext — no encryption key required to verify
+// the tree.
+func leafHash(a merkle.Alg, e Entry) [32]byte {
 	b, _ := json.Marshal(e)
-	return merkle.HashLeaf(b)
+	return a.HashLeaf(b)
 }
 
-// writeTreeHead atomically writes the tree head file.
-// If s is non-nil, an ed25519 signature is included alongside the BLAKE3 MAC.
+// writeTreeHead atomically writes the tree head file for a log of params p.
+// If s is non-nil, an ed25519 signature is included alongside the MAC.
 // prevRoot is the root of the previous tree head, enabling the enforcer and
 // the audit command to verify head chain continuity without re-reading the log.
-func writeTreeHead(dir string, key []byte, s signer.Signer, leaves [][32]byte) error {
-	root := merkle.Root(leaves)
-	mac := computeMAC(key, uint64(len(leaves)), root)
+func writeTreeHead(dir string, key []byte, s signer.Signer, p Params, leaves [][32]byte) error {
+	root := p.Alg.Root(leaves)
 
 	// Read the previous tree head's root for chain linkage.
 	prevRoot := ""
@@ -625,14 +685,21 @@ func writeTreeHead(dir string, key []byte, s signer.Signer, leaves [][32]byte) e
 		Root:      hex.EncodeToString(root[:]),
 		PrevRoot:  prevRoot,
 		Timestamp: time.Now().UTC().Format(time.RFC3339),
-		MAC:       hex.EncodeToString(mac[:]),
+	}
+	setParams(&head, p)
+	mac := computeMAC(key, head, root)
+	head.MAC = hex.EncodeToString(mac[:])
+	if !p.legacy() {
+		head.MACAlg = logepoch.MACAlgHMACSHA256
 	}
 
 	if s != nil {
-		sigInput := treeHeadSigInput(uint64(len(leaves)), root)
-		sig, err := s.Sign(sigInput)
+		sig, err := s.Sign(head.SigInput(root))
 		if err != nil {
 			return fmt.Errorf("sign tree head: %w", err)
+		}
+		if !p.legacy() {
+			head.SigAlg = logepoch.SigAlgEd25519
 		}
 		head.Signature = hex.EncodeToString(sig)
 		head.SignerKey = hex.EncodeToString(s.PublicKey())
@@ -645,8 +712,8 @@ func writeTreeHead(dir string, key []byte, s signer.Signer, leaves [][32]byte) e
 	return fsutil.WriteFileAtomic(filepath.Join(dir, treeHeadFilename), data, 0600)
 }
 
-// verifyTreeHead reads tree-head.json and checks it against the given leaf set.
-// Always verifies the BLAKE3 MAC. If a Signature field is present, also verifies
+// verifyTreeHead reads tree-head.json and checks it against the given leaf set
+// (hashed under the head's own parameters by the caller). Always verifies the MAC. If a Signature field is present, also verifies
 // the ed25519 signature. If s is non-nil the signature must be s's own or from
 // a key in trusted: the signer_key in the file is attacker-writable, so it is
 // only taken at its word when no signer is available to pin to. If s is
@@ -689,7 +756,11 @@ func checkTreeHead(head TreeHead, key []byte, s signer.Signer, trusted, pinned [
 		}()
 	}
 
-	root := merkle.Root(leaves)
+	p, err := HeadParams(head)
+	if err != nil {
+		return fmt.Errorf("tree head: %w", err)
+	}
+	root := p.Alg.Root(leaves)
 	storedRoot, err := hex.DecodeString(head.Root)
 	if err != nil || len(storedRoot) != 32 {
 		return errors.New("tree head: malformed root")
@@ -708,7 +779,7 @@ func checkTreeHead(head TreeHead, key []byte, s signer.Signer, trusted, pinned [
 	if err != nil || len(storedMAC) != 32 {
 		return errors.New("tree head: malformed MAC")
 	}
-	expected := computeMAC(key, uint64(len(leaves)), root)
+	expected := computeMAC(key, head, root)
 	if !macEqual(expected[:], storedMAC) {
 		return errors.New("tree head MAC failed — tree head may have been tampered")
 	}
@@ -734,8 +805,7 @@ func checkTreeHead(head TreeHead, key []byte, s signer.Signer, trusted, pinned [
 			return fmt.Errorf("%w (head key %s, this witness's key %s)",
 				ErrUnexpectedSigner, head.SignerKey, hex.EncodeToString(s.PublicKey()))
 		}
-		sigInput := treeHeadSigInput(uint64(len(leaves)), root)
-		if !ed25519.Verify(ed25519.PublicKey(pubBytes), sigInput, rawSig) {
+		if !ed25519.Verify(ed25519.PublicKey(pubBytes), head.SigInput(root), rawSig) {
 			return errors.New("tree head signature verification failed")
 		}
 	}
@@ -757,23 +827,28 @@ func keyAccepted(pub, own []byte, trusted []ed25519.PublicKey) bool {
 	return false
 }
 
-// treeHeadSigInput returns the byte slice that is signed/verified for a tree head.
+// treeHeadSigInput returns the byte slice that is signed/verified for a
+// legacy tree head: size_be8 || root (logepoch.SigInputV1).
 func treeHeadSigInput(size uint64, root [32]byte) []byte {
-	var sizeBuf [8]byte
-	binary.BigEndian.PutUint64(sizeBuf[:], size)
-	input := make([]byte, 8+32)
-	copy(input[:8], sizeBuf[:])
-	copy(input[8:], root[:])
-	return input
+	return logepoch.SigInputV1(size, root)
 }
 
-// computeMAC returns BLAKE3-keyed(key, size_be8 || root).
-func computeMAC(key []byte, size uint64, root [32]byte) [32]byte {
-	h := blake3.New(32, key)
-	// blake3's Write never returns an error; discard explicitly.
-	_, _ = h.Write(treeHeadSigInput(size, root))
+// computeMAC returns the head MAC under the machine key: for a legacy head
+// BLAKE3-keyed(key, size_be8 || root), unchanged; for a v2 head
+// HMAC-SHA-256(key, logepoch.SigInputV2(...)), so the MAC also binds the
+// epoch and algorithm. h's size and parameter fields select the input.
+func computeMAC(key []byte, h TreeHead, root [32]byte) [32]byte {
 	var out [32]byte
-	copy(out[:], h.Sum(nil))
+	if h.Legacy() {
+		m := blake3.New(32, key)
+		// blake3's Write never returns an error; discard explicitly.
+		_, _ = m.Write(treeHeadSigInput(h.Size, root))
+		copy(out[:], m.Sum(nil))
+		return out
+	}
+	m := hmac.New(sha256.New, key)
+	_, _ = m.Write(h.SigInput(root))
+	copy(out[:], m.Sum(nil))
 	return out
 }
 

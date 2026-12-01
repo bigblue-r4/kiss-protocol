@@ -56,13 +56,16 @@ func cmdProve() {
 	copy(root[:], rootBytes)
 
 	entryBytes, _ := json.Marshal(entry)
-	lh := merkle.HashLeaf(entryBytes)
+	alg := s.Params().Alg
+	lh := alg.HashLeaf(entryBytes)
 
-	if err := merkle.Verify(root, lh, proof); err != nil {
+	if err := alg.Verify(root, lh, proof); err != nil {
 		fatal("self-check failed: %v", err)
 	}
 
 	out := struct {
+		Epoch     uint64       `json:"epoch,omitempty"`
+		Alg       string       `json:"alg"`
 		TreeSize  uint64       `json:"tree_size"`
 		TreeRoot  string       `json:"tree_root"`
 		LeafIndex uint64       `json:"leaf_index"`
@@ -70,6 +73,8 @@ func cmdProve() {
 		Proof     merkle.Proof `json:"proof"`
 		Entry     store.Entry  `json:"entry"`
 	}{
+		Epoch:     head.Epoch,
+		Alg:       alg.String(),
 		TreeSize:  head.Size,
 		TreeRoot:  head.Root,
 		LeafIndex: index,

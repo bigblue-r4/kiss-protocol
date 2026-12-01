@@ -119,3 +119,18 @@ func TestMirrorConfig(t *testing.T) {
 		t.Fatal("a working mirror produced an event")
 	}
 }
+
+// From Epoch 4, init writes the epoch_transition record first, so genesis is
+// record 2. It is still a fresh install; a genesis record 2 from any other
+// source is not.
+func TestEpoch4GenesisIsRecordTwo(t *testing.T) {
+	e := genesis(t0)
+	e.Seq = 2
+	if ev, _ := Downtime(e, true, t0.Add(time.Second), time.Minute); ev.Level != "INFO" {
+		t.Fatalf("epoch 4 genesis: level = %s", ev.Level)
+	}
+	e.Source = "witness"
+	if ev, _ := Downtime(e, true, t0.Add(time.Second), time.Minute); ev.Level != "CRITICAL" {
+		t.Fatalf("genesis record 2 from another source: level = %s", ev.Level)
+	}
+}
