@@ -57,7 +57,7 @@ go test -tags poc_c07 -count=1 -v ./tests/poc_c07/ -run 'TestC07_7_3_1_ModifyIns
 
 ## Our fix
 
-- We are changing our recovery to report a quarantined tail that duplicates a committed record as a replay (ALERT), not as a crash. This is not yet released.
+- We plan to change our recovery to report a quarantined tail that duplicates a committed record as a replay (ALERT), not as a crash. It is not yet scheduled.
 - Until it is, our erratum tells operators to treat a "crash tail recovered" WARN that did not follow a crash, kill or power loss as possible tampering, and to inspect the quarantine file.
 
 ---
