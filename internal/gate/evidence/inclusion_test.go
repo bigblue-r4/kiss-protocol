@@ -12,27 +12,29 @@ import (
 )
 
 func TestLevelsPathMatchesMerkleProve(t *testing.T) {
-	var lv levels
-	var leaves [][32]byte
-	for n := 1; n <= 130; n++ {
-		h := merkle.HashLeaf([]byte(fmt.Sprint(n)))
-		leaves = append(leaves, h)
-		lv.push(h)
-		if got, want := lv.mth(0, uint64(n)), merkle.Root(leaves); got != want {
-			t.Fatalf("n=%d: root mismatch", n)
-		}
-		for m := 0; m < n; m++ {
-			p, err := merkle.Prove(leaves, uint64(m))
-			if err != nil {
-				t.Fatal(err)
+	for _, alg := range []merkle.Alg{merkle.BLAKE3, merkle.SHA256} {
+		lv := levels{alg: alg}
+		var leaves [][32]byte
+		for n := 1; n <= 130; n++ {
+			h := alg.HashLeaf([]byte(fmt.Sprint(n)))
+			leaves = append(leaves, h)
+			lv.push(h)
+			if got, want := lv.mth(0, uint64(n)), alg.Root(leaves); got != want {
+				t.Fatalf("%s n=%d: root mismatch", alg, n)
 			}
-			got := lv.path(uint64(m), 0, uint64(n))
-			if len(got) != len(p.Path) {
-				t.Fatalf("n=%d m=%d: path len %d want %d", n, m, len(got), len(p.Path))
-			}
-			for i := range got {
-				if got[i] != p.Path[i] {
-					t.Fatalf("n=%d m=%d: path[%d] differs", n, m, i)
+			for m := 0; m < n; m++ {
+				p, err := alg.Prove(leaves, uint64(m))
+				if err != nil {
+					t.Fatal(err)
+				}
+				got := lv.path(uint64(m), 0, uint64(n))
+				if len(got) != len(p.Path) {
+					t.Fatalf("%s n=%d m=%d: path len %d want %d", alg, n, m, len(got), len(p.Path))
+				}
+				for i := range got {
+					if got[i] != p.Path[i] {
+						t.Fatalf("%s n=%d m=%d: path[%d] differs", alg, n, m, i)
+					}
 				}
 			}
 		}

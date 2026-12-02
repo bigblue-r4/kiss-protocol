@@ -123,8 +123,9 @@ func readLogFrom(path string, key []byte, off int64, max uint64) (entries []Entr
 	return entries, ends, nil
 }
 
-// LeafHash returns the Merkle leaf hash of e, exactly as the log computes it.
-func LeafHash(e Entry) [32]byte { return leafHash(e) }
+// LeafHash returns the Merkle leaf hash of e in a legacy (BLAKE3) log. For a
+// log of known parameters use Params.LeafHash.
+func LeafHash(e Entry) [32]byte { return Legacy.LeafHash(e) }
 
 // VerifyHeadSignature checks that h is signed by one of pins over its size
 // and root, as VerifyExport does for an export's head. It does not check the

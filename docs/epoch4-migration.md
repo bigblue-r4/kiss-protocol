@@ -1,0 +1,78 @@
+# Epoch 4 migration runbook: Witness log from BLAKE3 to SHA-256
+
+**Status:** code in this release; **not rolled out**. Rolling Epoch 4 out on a host is a host action and needs the operator's go.
+**Decision:** Option B of `docs/poc/WP1-HASH-DECISION.md` (PR #86): new Witness log epochs use RFC 6962 SHA-256; Epoch 3 and earlier stay BLAKE3, untouched and verifiable.
+**Format reference:** `pkg/logepoch` (heads, the epoch rule, the transition record), `internal/store/params.go`.
+
+## What changes and what does not
+
+| | Epochs 1–3 (legacy) | Epoch 4 and later |
+|---|---|---|
+| Tree hash | BLAKE3, RFC 6962 prefixes | SHA-256, RFC 6962 (the draft's `canonicalization.md` "The leaf and the tree") |
+| Head format | unchanged: `size, root, prev_root, ts, mac, sig, signer_key` | adds `v: 2`, `epoch`, `alg: "sha-256"`, `mac_alg: "hmac-sha-256"`, `sig_alg: "ed25519"` |
+| Head MAC | BLAKE3-keyed over `size_be8 ‖ root` | HMAC-SHA-256 over the v2 signed input |
+| Head signature | Ed25519 over `size_be8 ‖ root` | Ed25519 over `"kiss-witness-tree-head/v2\n" ‖ epoch_be8 ‖ len(alg) ‖ alg ‖ size_be8 ‖ root` |
+| Config | no `log_epoch` / `log_hash_alg` | `"log_epoch": 4, "log_hash_alg": "sha-256"`, both required |
+| Record 1 | `genesis` | `epoch_transition` (names the previous epoch's final head); `genesis` is record 2 |
+
+Rules the code enforces (`logepoch.CheckEpochAlg`, `store.Params.Check`, `logepoch.Head.CheckFormat`):
+- BLAKE3 is accepted only for epochs ≤3, and only in the legacy head format.
+- From Epoch 4 the algorithm must be `sha-256`. Nothing is defaulted: an empty, unknown or mismatched algorithm is refused.
+- A log's parameters are fixed. The witness refuses to open an Epoch 4 log as legacy, a legacy log as Epoch 4, or Epoch 4 as Epoch 5.
+- A v2 signature is domain-separated, so it cannot be replayed as a legacy one, or the reverse.
+
+An existing Epoch 3 log is not converted. Installing this binary on an Epoch 3 host changes nothing: with no `log_epoch` in the config, the log stays legacy and writes the same heads as before. The LAB mirror puller and every existing verifier keep working.
+
+## The transition record
+
+`witness epoch prepare` writes a **bundle**: the record, record 1 of the new log exactly as hashed, a signed Epoch 4 head and the inclusion proof of record 1 under it. The operator signs the record with the **operator key**, which the witness never holds. A verifier checks, with public keys only (`logepoch.VerifyTransition`):
+
+1. the record is signed by a trusted operator key;
+2. the epoch advances by exactly one (no rollback, no skip);
+3. each side uses the algorithm its epoch allows;
+4. the old epoch's final head, **taken from the verifier's own copy** (the LAB mirror history, never from the new host), is signed by the old witness key and is exactly the head the record names. A truncated old log, or one that kept growing after the transition, does not match;
+5. record 1 of the new log is the record's first leaf under SHA-256, is an `epoch_transition` record, and names the same old head;
+6. a signed v2 head of the new epoch includes record 1.
+
+`store.VerifyEpochChain` adds both epochs' full exports on either side of the bundle. `poc-verify --transition` and `witness epoch verify` run the bundle check.
+
+## Steps (when approved)
+
+Nothing below has been run on a real host. Commands use the OptiPlex layout (`/var/lib/witness`, user `witness`); adjust to yours.
+
+**On the witness host, as the operator (sudo where shown):**
+
+1. Stop the Epoch 3 witness: `sudo systemctl stop witness`. Its last head is now final.
+2. Keep Epoch 3 as it is. Do not move or edit its primary directory. Copy its final head somewhere readable:
+   `sudo cp /var/lib/witness/.witness/primary/tree-head.json ~/epoch3-final-head.json`
+3. Check it against the LAB's mirror history: the last line of `heads.jsonl` must have the same `size` and `root`. If it does not, **stop**: the mirror never saw the final head, so the transition cannot be checked independently.
+4. Edit the witness config: a **new, empty** `primary_dir`, plus `"log_epoch": 4` and `"log_hash_alg": "sha-256"`. Keep a backup of the old config.
+5. As the witness user, start the new epoch:
+   `sudo -u witness witness init --prev-head ~/epoch3-final-head.json --prev-pubkey <EPOCH3 WITNESS KEY>`
+   It refuses a head that is not signed by that key, a head that is not a legacy head, and a primary directory that already holds records.
+6. `sudo systemctl start witness`. The daemon signs Epoch 4 heads with its own key (a new key per epoch, as for Epoch 3).
+7. `sudo -u witness witness epoch prepare --prev-head ~/epoch3-final-head.json --prev-pubkey <EPOCH3 KEY> --pubkey <EPOCH4 KEY> --out ~/epoch4-transition.json`
+
+**On the LAB, with the operator key from the USB stick:**
+
+8. Copy the bundle over: `scp optiplex:epoch4-transition.json ~/`
+9. Read what will be signed, then sign: `witness epoch sign --key /media/<stick>/operator.key ~/epoch4-transition.json`
+10. Verify it against the LAB's own copy of the final Epoch 3 head:
+    `poc-verify --transition ~/epoch4-transition.json --prev-head <final head from heads.jsonl> --operator-pubkey <OPERATOR KEY> --prev-pubkey <EPOCH3 KEY> --pubkey <EPOCH4 KEY>`
+11. Keep the signed bundle with the mirror history (LAB and the backup stick). Publish it next to the Epoch 4 mirror.
+
+**Mirror and verifiers after the switch:**
+- The LAB puller pins the Epoch 3 key and checks the legacy signed input. For Epoch 4 it needs the new key and the v2 input, and `witness verify-leaves --alg sha-256`. Update it before step 6, and keep the Epoch 3 history read-only.
+- `verify-leaves` and `prove-consistency --leaves` take `--alg`. Without it they assume a legacy feed and **say so on stderr**.
+- Consistency proofs never cross an epoch: the bundle joins epochs.
+
+## Rollback
+
+Before step 9 (nothing signed): stop the witness, restore the old config (Epoch 3 `primary_dir`, no `log_epoch`), start it. The Epoch 3 log was never touched; it continues with a gap, which the daemon records as downtime. Keep the abandoned Epoch 4 directory for inspection; do not delete it.
+
+After step 9: the transition is signed. Do not reopen Epoch 3. If Epoch 4 must be abandoned, start Epoch 5 from Epoch 4's final head the same way (SHA-256 to SHA-256).
+
+## Not covered here
+
+- A published JSON Schema for heads and records (C7.7.1), a written canonical form (C7.7.2) and published vectors for them (C7.7.4): the rest of roadmap WP-1.
+- Anchoring Epoch 4 heads in a public Rekor: `rekor.WitnessHeadDigest` refuses anything but a SHA-256 head. Nothing anchors to the public instance without the operator's approval.

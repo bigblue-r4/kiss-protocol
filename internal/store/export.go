@@ -10,8 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-
-	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
 )
 
 // ExportFormat names the export document layout. Bump it on any change a
@@ -94,12 +92,16 @@ func ExportDir(dir string, key []byte, f Filter) (Export, error) {
 			time.Sleep(10 * time.Millisecond)
 			continue
 		}
+		p, err := HeadParams(head)
+		if err != nil {
+			return Export{}, fmt.Errorf("tree head: %w", err)
+		}
 		entries = entries[:head.Size]
 		leaves := make([][32]byte, len(entries))
 		for j, e := range entries {
-			leaves[j] = leafHash(e)
+			leaves[j] = leafHash(p.Alg, e)
 		}
-		root := merkle.Root(leaves)
+		root := p.Alg.Root(leaves)
 		if hex.EncodeToString(root[:]) != head.Root {
 			lastErr = errors.New("head root does not match the log")
 			time.Sleep(10 * time.Millisecond)
@@ -127,13 +129,16 @@ type VerifyResult struct {
 
 // VerifyExport checks an export with nothing but public data:
 //
-//   - the root recomputed from LeafHashes equals Head.Root, and Head.Size matches;
+//   - the root recomputed from LeafHashes, under the algorithm the head
+//     declares (BLAKE3 for a legacy head, SHA-256 from Epoch 4), equals
+//     Head.Root, and Head.Size matches;
 //   - Head is signed by one of pins (at least one pin is required: an export
 //     that verifies against the key it names itself proves nothing);
 //   - every entry shown hashes to the leaf at its position (Seq is 1-based);
 //   - every prior head (one held from an earlier export) is a prefix of this
 //     log: its root equals the root of the first prior.Size leaves. That is the
 //     append-only check: a log rewritten after a head left the host fails it.
+//     A prior head must be from the same epoch as Head.
 func VerifyExport(x Export, pins []ed25519.PublicKey, priors []TreeHead) (VerifyResult, error) {
 	if x.Format != ExportFormat {
 		return VerifyResult{}, fmt.Errorf("unknown export format %q", x.Format)
@@ -144,6 +149,10 @@ func VerifyExport(x Export, pins []ed25519.PublicKey, priors []TreeHead) (Verify
 	if uint64(len(x.LeafHashes)) != x.Head.Size {
 		return VerifyResult{}, fmt.Errorf("head size %d but %d leaf hashes", x.Head.Size, len(x.LeafHashes))
 	}
+	p, err := HeadParams(x.Head)
+	if err != nil {
+		return VerifyResult{}, fmt.Errorf("export head: %w", err)
+	}
 	leaves := make([][32]byte, len(x.LeafHashes))
 	for i, h := range x.LeafHashes {
 		b, err := hex.DecodeString(h)
@@ -152,7 +161,7 @@ func VerifyExport(x Export, pins []ed25519.PublicKey, priors []TreeHead) (Verify
 		}
 		copy(leaves[i][:], b)
 	}
-	root := merkle.Root(leaves)
+	root := p.Alg.Root(leaves)
 	if x.Head.Size == 0 {
 		// A log with no records has never written a head; nothing to check
 		// beyond the priors below (any prior with records means truncation).
@@ -166,30 +175,37 @@ func VerifyExport(x Export, pins []ed25519.PublicKey, priors []TreeHead) (Verify
 		if e.Seq == 0 || e.Seq > x.Head.Size {
 			return VerifyResult{}, fmt.Errorf("entry seq %d outside the log (size %d)", e.Seq, x.Head.Size)
 		}
-		if leafHash(e) != leaves[e.Seq-1] {
+		if leafHash(p.Alg, e) != leaves[e.Seq-1] {
 			return VerifyResult{}, fmt.Errorf("entry seq %d does not match its leaf: altered after export", e.Seq)
 		}
 	}
-	for i, p := range priors {
-		if p.Size > x.Head.Size {
-			return VerifyResult{}, fmt.Errorf("prior head %d (size %d) is longer than this log (size %d): log truncated", i, p.Size, x.Head.Size)
+	for i, prior := range priors {
+		if prior.Size > x.Head.Size {
+			return VerifyResult{}, fmt.Errorf("prior head %d (size %d) is longer than this log (size %d): log truncated", i, prior.Size, x.Head.Size)
 		}
-		pr := merkle.Root(leaves[:p.Size])
-		if hex.EncodeToString(pr[:]) != p.Root {
-			return VerifyResult{}, fmt.Errorf("prior head %d (size %d): root %s, this log gives %s: log rewritten after that head", i, p.Size, p.Root, hex.EncodeToString(pr[:]))
+		pp, err := HeadParams(prior)
+		if err != nil || pp != p && !(pp.legacy() && p.legacy()) {
+			return VerifyResult{}, fmt.Errorf("%w: prior head %d is %s, this export is %s", ErrEpochMismatch, i, pp, p)
 		}
-		var prRoot [32]byte
-		copy(prRoot[:], pr[:])
-		if err := verifyHeadSignature(p, prRoot, pins); err != nil {
+		pr := p.Alg.Root(leaves[:prior.Size])
+		if hex.EncodeToString(pr[:]) != prior.Root {
+			return VerifyResult{}, fmt.Errorf("prior head %d (size %d): root %s, this log gives %s: log rewritten after that head", i, prior.Size, prior.Root, hex.EncodeToString(pr[:]))
+		}
+		if err := verifyHeadSignature(prior, pr, pins); err != nil {
 			return VerifyResult{}, fmt.Errorf("prior head %d: %w", i, err)
 		}
 	}
 	return VerifyResult{Size: x.Head.Size, Root: x.Head.Root, EntriesSeen: len(x.Entries), PriorsOK: len(priors)}, nil
 }
 
+// verifyHeadSignature checks h's format, and its signature over its own
+// signed input (legacy or v2) under one of pins.
 func verifyHeadSignature(h TreeHead, root [32]byte, pins []ed25519.PublicKey) error {
 	if h.Size == 0 {
 		return nil // an empty log has no head to sign
+	}
+	if err := h.CheckFormat(); err != nil {
+		return fmt.Errorf("tree head: %w", err)
 	}
 	if h.Signature == "" {
 		return ErrHeadNotSigned
@@ -211,7 +227,7 @@ func verifyHeadSignature(h TreeHead, root [32]byte, pins []ed25519.PublicKey) er
 	if !pinned {
 		return ErrUnexpectedSigner
 	}
-	if !ed25519.Verify(ed25519.PublicKey(pub), treeHeadSigInput(h.Size, root), sig) {
+	if !ed25519.Verify(ed25519.PublicKey(pub), h.SigInput(root), sig) {
 		return errors.New("tree head signature verification failed")
 	}
 	return nil

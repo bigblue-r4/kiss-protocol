@@ -171,7 +171,7 @@ func TestVerifyLeafRootCatchesRewrittenHistory(t *testing.T) {
 
 	// Honest growth: held prefix + new leaves gives the new head's root.
 	grown := append(append([][32]byte(nil), held...), honest.leaves[25:]...)
-	if err := VerifyLeafRoot(grown, 40, merkle.Root(honest.leaves)); err != nil {
+	if err := VerifyLeafRoot(merkle.BLAKE3, grown, 40, merkle.Root(honest.leaves)); err != nil {
 		t.Fatalf("honest growth rejected: %v", err)
 	}
 
@@ -184,19 +184,19 @@ func TestVerifyLeafRootCatchesRewrittenHistory(t *testing.T) {
 	// The verifier appends only the NEW leaves from the (rewritten) feed to
 	// its own copy, so leaf 7 is still the original.
 	check := append(append([][32]byte(nil), held...), forged[25:]...)
-	if err := VerifyLeafRoot(check, uint64(len(forged)), forgedRoot); err != ErrLeafRootMismatch {
+	if err := VerifyLeafRoot(merkle.BLAKE3, check, uint64(len(forged)), forgedRoot); err != ErrLeafRootMismatch {
 		t.Fatalf("rewritten history accepted: err=%v", err)
 	}
 	// Taking the box's whole feed instead (no held copy) would accept it:
 	// the check only works because the verifier keeps its earlier leaves.
-	if err := VerifyLeafRoot(forged, uint64(len(forged)), forgedRoot); err != nil {
+	if err := VerifyLeafRoot(merkle.BLAKE3, forged, uint64(len(forged)), forgedRoot); err != nil {
 		t.Fatalf("sanity: forged feed should be self-consistent: %v", err)
 	}
 }
 
 func TestVerifyLeafRootShortFeed(t *testing.T) {
 	l := logOf("x", 3)
-	if err := VerifyLeafRoot(l.leaves, 4, merkle.Root(l.leaves)); err == nil || err == ErrLeafRootMismatch {
+	if err := VerifyLeafRoot(merkle.BLAKE3, l.leaves, 4, merkle.Root(l.leaves)); err == nil || err == ErrLeafRootMismatch {
 		t.Fatalf("short feed: err=%v, want a distinct error", err)
 	}
 }

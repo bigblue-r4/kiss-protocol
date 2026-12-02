@@ -57,6 +57,15 @@ type Config struct {
 	// genesis recorded.
 	WatchFiles []string `json:"watch_files,omitempty"`
 	WatchDirs  []string `json:"watch_dirs,omitempty"`
+	// LogEpoch and LogHashAlg declare the log's epoch and Merkle hash
+	// algorithm. Both absent: a legacy log (epochs 1–3, BLAKE3), as every log
+	// before Epoch 4 is. From Epoch 4 both are required and the algorithm is
+	// "sha-256" (docs/poc/WP1-HASH-DECISION.md, docs/epoch4-migration.md).
+	// A log's head records them; the witness refuses a log whose head says
+	// otherwise. Changing them means a new epoch: a new primary_dir and
+	// `witness init`, never an edit of a running log.
+	LogEpoch   uint64 `json:"log_epoch,omitempty"`
+	LogHashAlg string `json:"log_hash_alg,omitempty"`
 }
 
 // ValidateWatch rejects watch paths that are relative, empty or not clean.

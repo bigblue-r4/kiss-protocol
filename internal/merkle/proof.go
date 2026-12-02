@@ -9,8 +9,16 @@ type Proof struct {
 	Path  [][32]byte `json:"path"`  // sibling hashes, leaf-to-root order
 }
 
+// Prove is BLAKE3.Prove (legacy, epochs ≤3).
+func Prove(leaves [][32]byte, index uint64) (Proof, error) { return BLAKE3.Prove(leaves, index) }
+
+// Verify is BLAKE3.Verify (legacy, epochs ≤3).
+func Verify(root [32]byte, leafHash [32]byte, proof Proof) error {
+	return BLAKE3.Verify(root, leafHash, proof)
+}
+
 // Prove generates an inclusion proof for the leaf at index.
-func Prove(leaves [][32]byte, index uint64) (Proof, error) {
+func (a Alg) Prove(leaves [][32]byte, index uint64) (Proof, error) {
 	n := uint64(len(leaves))
 	if n == 0 || index >= n {
 		return Proof{}, errors.New("merkle: index out of range")
@@ -18,12 +26,12 @@ func Prove(leaves [][32]byte, index uint64) (Proof, error) {
 	return Proof{
 		Index: index,
 		Size:  n,
-		Path:  auditPath(leaves, index, n),
+		Path:  a.auditPath(leaves, index, n),
 	}, nil
 }
 
 // Verify checks that leafHash is the leaf at proof.Index in the tree with root.
-func Verify(root [32]byte, leafHash [32]byte, proof Proof) error {
+func (a Alg) Verify(root [32]byte, leafHash [32]byte, proof Proof) error {
 	if proof.Size == 0 {
 		return errors.New("merkle: empty proof")
 	}
@@ -46,7 +54,7 @@ func Verify(root [32]byte, leafHash [32]byte, proof Proof) error {
 	if len(proof.Path) != depth {
 		return errors.New("merkle: invalid proof path length")
 	}
-	if recompute(leafHash, proof.Index, proof.Size, proof.Path) != root {
+	if a.recompute(leafHash, proof.Index, proof.Size, proof.Path) != root {
 		return errors.New("merkle: inclusion proof does not match root")
 	}
 	return nil
@@ -54,23 +62,23 @@ func Verify(root [32]byte, leafHash [32]byte, proof Proof) error {
 
 // auditPath returns the sibling hashes needed to reconstruct the root
 // from the leaf at index, ordered from the leaf's level up to the root.
-func auditPath(leaves [][32]byte, index, n uint64) [][32]byte {
+func (a Alg) auditPath(leaves [][32]byte, index, n uint64) [][32]byte {
 	if n == 1 {
 		return nil
 	}
 	k := splitPoint(n)
 	if index < k {
-		sibling := subtreeRoot(leaves[k:])
-		return append(auditPath(leaves[:k], index, k), sibling)
+		sibling := a.subtreeRoot(leaves[k:])
+		return append(a.auditPath(leaves[:k], index, k), sibling)
 	}
-	sibling := subtreeRoot(leaves[:k])
-	return append(auditPath(leaves[k:], index-k, n-k), sibling)
+	sibling := a.subtreeRoot(leaves[:k])
+	return append(a.auditPath(leaves[k:], index-k, n-k), sibling)
 }
 
 // recompute reconstructs the root from a leaf hash and its audit path.
 // path is in leaf-to-root order, so the outermost sibling is last.
 // We recurse top-down, consuming path from the back.
-func recompute(h [32]byte, index, size uint64, path [][32]byte) [32]byte {
+func (a Alg) recompute(h [32]byte, index, size uint64, path [][32]byte) [32]byte {
 	if size == 1 {
 		return h
 	}
@@ -78,7 +86,7 @@ func recompute(h [32]byte, index, size uint64, path [][32]byte) [32]byte {
 	outer := path[len(path)-1]
 	inner := path[:len(path)-1]
 	if index < k {
-		return HashNode(recompute(h, index, k, inner), outer)
+		return a.HashNode(a.recompute(h, index, k, inner), outer)
 	}
-	return HashNode(outer, recompute(h, index-k, size-k, inner))
+	return a.HashNode(outer, a.recompute(h, index-k, size-k, inner))
 }

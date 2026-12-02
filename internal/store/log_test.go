@@ -175,7 +175,7 @@ func TestInclusionProofRoundtrip(t *testing.T) {
 	entries, _ := ReadAll(s.Path()[:len(s.Path())-len(logFilename)], testKey())
 	leaves := make([][32]byte, len(entries))
 	for i, e := range entries {
-		leaves[i] = leafHash(e)
+		leaves[i] = leafHash(merkle.BLAKE3, e)
 	}
 
 	for idx := range entries {
@@ -183,7 +183,7 @@ func TestInclusionProofRoundtrip(t *testing.T) {
 		if err != nil {
 			t.Fatalf("InclusionProof(%d): %v", idx, err)
 		}
-		lh := leafHash(entry)
+		lh := leafHash(merkle.BLAKE3, entry)
 		if err := merkle.Verify(root, lh, proof); err != nil {
 			t.Fatalf("Verify leaf %d: %v", idx, err)
 		}

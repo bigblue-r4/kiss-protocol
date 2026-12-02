@@ -17,7 +17,10 @@ import (
 // It costs one extra hash per leaf (about 32 bytes) and turns an inclusion
 // proof from a rehash of the whole log (merkle.Prove) into O(log² n) lookups,
 // which is what keeps commit-wait fast on a large log.
-type levels struct{ l [][][32]byte }
+type levels struct {
+	alg merkle.Alg
+	l   [][][32]byte
+}
 
 func (lv *levels) push(h [32]byte) {
 	if len(lv.l) == 0 {
@@ -29,7 +32,7 @@ func (lv *levels) push(h [32]byte) {
 			lv.l = append(lv.l, nil)
 		}
 		n := len(lv.l[k])
-		lv.l[k+1] = append(lv.l[k+1], merkle.HashNode(lv.l[k][n-2], lv.l[k][n-1]))
+		lv.l[k+1] = append(lv.l[k+1], lv.alg.HashNode(lv.l[k][n-2], lv.l[k][n-1]))
 	}
 }
 
@@ -40,7 +43,7 @@ func (lv *levels) mth(lo, n uint64) [32]byte {
 		return lv.l[k][lo/n]
 	}
 	k := uint64(1) << (63 - bits.LeadingZeros64(n-1)) // largest power of two < n
-	return merkle.HashNode(lv.mth(lo, k), lv.mth(lo+k, n-k))
+	return lv.alg.HashNode(lv.mth(lo, k), lv.mth(lo+k, n-k))
 }
 
 // path is the RFC 6962 audit path for leaf m within leaves [lo, lo+n),
@@ -135,7 +138,8 @@ func (v *View) Inclusion(actionHash string) (proto.Witnessed, error) {
 		hp[i] = hex.EncodeToString(h[:])
 	}
 	return proto.Witnessed{
-		Head:      proto.WitnessHead{Size: v.head.Size, Root: v.head.Root, Sig: v.head.Signature, SignerKey: v.head.SignerKey},
+		Head: proto.WitnessHead{V: v.head.V, Epoch: v.head.Epoch, Alg: v.head.Alg, SigAlg: v.head.SigAlg,
+			Size: v.head.Size, Root: v.head.Root, Sig: v.head.Signature, SignerKey: v.head.SignerKey},
 		LeafIndex: r.index,
 		Entry:     string(r.entry),
 		Proof:     hp,

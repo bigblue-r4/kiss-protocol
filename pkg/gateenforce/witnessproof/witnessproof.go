@@ -2,15 +2,15 @@
 // gate's gate_request record for this exact action is in the witness log, under
 // a tree head signed by a pinned witness key.
 //
-// It is split from gateenforce because the witness Merkle tree hashes with
-// BLAKE3, which is not in the standard library (docs/gate-arch.md C11). A
-// service with no commit-wait classes never imports it.
+// It is split from gateenforce because the legacy witness Merkle tree hashes
+// with BLAKE3, which is not in the standard library (docs/gate-arch.md C11).
+// From Epoch 4 the tree is SHA-256 and the head records its epoch and
+// algorithm (pkg/logepoch); BLAKE3 is accepted only for a legacy head, which
+// is an epoch ≤3 head. A service with no commit-wait classes never imports it.
 package witnessproof
 
 import (
-	"bytes"
 	"crypto/ed25519"
-	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -18,6 +18,7 @@ import (
 
 	"github.com/bigblue-r4/kiss-protocol/internal/gate/proto"
 	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 )
 
 // GateSource is the witness event-feed source the gate's records carry, and
@@ -51,14 +52,16 @@ type entry struct {
 
 // Verify checks w for the action with hash actionHash (hex):
 //
-//  1. the head is signed by a pinned witness key, over size_be8 || root
-//     exactly as the witness signs it;
-//  2. w.Entry hashes (RFC 6962 leaf, BLAKE3) to a leaf that the proof places
+//  1. the head is signed by a pinned witness key, over its signed input
+//     exactly as the witness signs it (legacy: size_be8 || root; v2: epoch,
+//     alg, size, root);
+//  2. w.Entry hashes (RFC 6962 leaf, under the head's algorithm: BLAKE3 for
+//     a legacy head, SHA-256 from Epoch 4) to a leaf that the proof places
 //     at w.LeafIndex under the head's root;
 //  3. that entry is the gate's own gate_request record, and its action_hash is
 //     actionHash.
 func Verify(w proto.Witnessed, actionHash string, witnessKeys []ed25519.PublicKey) error {
-	root, err := verifyHead(w.Head, witnessKeys)
+	root, alg, err := verifyHead(w.Head, witnessKeys)
 	if err != nil {
 		return err
 	}
@@ -83,8 +86,8 @@ func Verify(w proto.Witnessed, actionHash string, witnessKeys []ed25519.PublicKe
 		}
 		copy(path[i][:], b)
 	}
-	leaf := merkle.HashLeaf([]byte(w.Entry))
-	if err := merkle.Verify(root, leaf, merkle.Proof{Index: w.LeafIndex, Size: w.Head.Size, Path: path}); err != nil {
+	leaf := alg.HashLeaf([]byte(w.Entry))
+	if err := alg.Verify(root, leaf, merkle.Proof{Index: w.LeafIndex, Size: w.Head.Size, Path: path}); err != nil {
 		return fmt.Errorf("witnessproof: %w", err)
 	}
 	var e entry
@@ -125,36 +128,15 @@ func auditPathLen(index, size uint64) int {
 	return n
 }
 
-func verifyHead(h proto.WitnessHead, pins []ed25519.PublicKey) ([32]byte, error) {
-	var root [32]byte
-	r, err := hex.DecodeString(h.Root)
-	if err != nil || len(r) != 32 {
-		return root, errors.New("witnessproof: head root malformed")
+func verifyHead(h proto.WitnessHead, pins []ed25519.PublicKey) ([32]byte, merkle.Alg, error) {
+	lh := logepoch.Head{V: h.V, Epoch: h.Epoch, Alg: h.Alg, SigAlg: h.SigAlg, Size: h.Size, Root: h.Root, Signature: h.Sig, SignerKey: h.SignerKey}
+	root, err := lh.VerifySignature(pins)
+	if err != nil {
+		return root, 0, fmt.Errorf("witnessproof: %w", err)
 	}
-	copy(root[:], r)
-	pub, err := hex.DecodeString(h.SignerKey)
-	if err != nil || len(pub) != ed25519.PublicKeySize {
-		return root, errors.New("witnessproof: head signer_key malformed")
+	if lh.Legacy() {
+		return root, merkle.BLAKE3, nil // a legacy head is an epoch ≤3 head
 	}
-	pinned := false
-	for _, p := range pins {
-		if bytes.Equal(pub, p) {
-			pinned = true
-		}
-	}
-	if !pinned {
-		return root, errors.New("witnessproof: head signed by a key that is not a pinned witness key")
-	}
-	sig, err := hex.DecodeString(h.Sig)
-	if err != nil || len(sig) != ed25519.SignatureSize {
-		return root, errors.New("witnessproof: head signature malformed")
-	}
-	// The witness's tree-head signature input (internal/store treeHeadSigInput).
-	msg := make([]byte, 8+32)
-	binary.BigEndian.PutUint64(msg[:8], h.Size)
-	copy(msg[8:], root[:])
-	if !ed25519.Verify(ed25519.PublicKey(pub), msg, sig) {
-		return root, errors.New("witnessproof: head signature does not verify")
-	}
-	return root, nil
+	alg, err := merkle.ParseAlg(lh.Alg) // CheckFormat (in VerifySignature) allowed only sha-256
+	return root, alg, err
 }

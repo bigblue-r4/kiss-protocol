@@ -89,6 +89,7 @@ type View struct {
 	lastSeen  map[string]time.Time // source → newest record timestamp
 	lastEvent map[string]Signal    // source + "\x00" + event → newest record
 
+	params     store.Params           // the log's epoch parameters, fixed by its first verified head
 	lv         levels                 // subtree cache for inclusion proofs
 	requests   map[string]gateRequest // action_hash → verified gate_request
 	gateEvents []Signal               // breaker trips and resets, never pruned
@@ -169,6 +170,18 @@ func (v *View) ingest(head store.TreeHead, entries []store.Entry, next int64) er
 	if err := store.VerifyHeadSignature(head, v.cfg.Pins); err != nil {
 		return v.fail(chain("tree head (size %d) not signed by a pinned witness key: %v", head.Size, err))
 	}
+	// The log's epoch and algorithm are fixed by the first verified head.
+	// A later head of another epoch means the log under the gate was
+	// replaced; a new epoch needs a restart with that epoch's pins.
+	p, err := store.HeadParams(head)
+	if err != nil {
+		return v.fail(chain("tree head (size %d): %v", head.Size, err))
+	}
+	if !v.params.Alg.Valid() {
+		v.params, v.fr.alg, v.lv.alg = p, p.Alg, p.Alg
+	} else if p != v.params {
+		return v.fail(chain("tree head (size %d) is %s, the verified log is %s", head.Size, p, v.params))
+	}
 	fr := v.fr.clone()
 	leaves := make([][32]byte, len(entries))
 	priors := v.cfg.Priors
@@ -176,7 +189,7 @@ func (v *View) ingest(head store.TreeHead, entries []store.Entry, next int64) er
 		priors = priors[1:] // checked by an earlier ingest
 	}
 	for i, e := range entries {
-		leaves[i] = store.LeafHash(e)
+		leaves[i] = p.LeafHash(e)
 		fr.push(leaves[i])
 		for len(priors) > 0 && priors[0].Size == fr.n {
 			if r := fr.root(); hex.EncodeToString(r[:]) != priors[0].Root {

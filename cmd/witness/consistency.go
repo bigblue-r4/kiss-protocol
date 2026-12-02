@@ -15,7 +15,7 @@ import (
 	"github.com/bigblue-r4/kiss-protocol/internal/store"
 )
 
-const proveConsistencyUsage = "usage: witness prove-consistency --old-size N [--leaves FILE [--new-size N]] [--pubkey HEX]..."
+const proveConsistencyUsage = "usage: witness prove-consistency --old-size N [--leaves FILE [--new-size N] [--alg sha-256|blake3]] [--pubkey HEX]..."
 const verifyConsistencyUsage = "usage: witness verify-consistency --old HEADFILE --new HEADFILE --proof FILE --pubkey HEX"
 
 // cmdProveConsistency writes a consistency proof (JSON) from an earlier tree
@@ -32,6 +32,7 @@ func cmdProveConsistency(args []string, stdout, stderr io.Writer) int {
 	oldSize := fs.Uint64("old-size", 0, "tree size of the earlier head")
 	leavesPath := fs.String("leaves", "", "mirror leaf feed (consecutive 32-byte leaf hashes) instead of the local log")
 	newSize := fs.Uint64("new-size", 0, "with --leaves: tree size of the newer head (default: the whole feed)")
+	algName := fs.String("alg", "", `with --leaves: the log's tree algorithm, "sha-256" or "blake3"; empty: legacy blake3`)
 	if err := fs.Parse(rest); err != nil {
 		return 2
 	}
@@ -60,7 +61,12 @@ func cmdProveConsistency(args []string, stdout, stderr io.Writer) int {
 			}
 			leaves = leaves[:*newSize]
 		}
-		d, err = store.ConsistencyFromLeaves(leaves, *oldSize)
+		alg, err := leafAlg(*algName, stderr)
+		if err != nil {
+			fmt.Fprintf(stderr, "prove-consistency: %v\n", err)
+			return 2
+		}
+		d, err = store.ConsistencyFromLeaves(alg, leaves, *oldSize)
 		if err != nil {
 			fmt.Fprintf(stderr, "prove-consistency: %v\n", err)
 			return 2
