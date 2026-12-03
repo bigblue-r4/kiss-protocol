@@ -329,16 +329,6 @@ func decodeN(s string, n int, what string) ([]byte, error) {
 	return b, nil
 }
 
-func decode32(s, what string) ([32]byte, error) {
-	var out [32]byte
-	b, err := decodeN(s, 32, what)
-	if err != nil {
-		return out, err
-	}
-	copy(out[:], b)
-	return out, nil
-}
-
 func keyIn(pub []byte, keys []ed25519.PublicKey) bool {
 	for _, k := range keys {
 		if len(k) == len(pub) && string(k) == string(pub) {
