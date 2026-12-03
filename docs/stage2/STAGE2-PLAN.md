@@ -37,7 +37,7 @@ Branch `stage2/pilot`. Everything below was run on the development workstation u
 | Docker Compose | **Written, not run** | `pilot/compose.yaml`, `pilot/Dockerfile`. No Docker on the development workstation. `pilot/demo.sh` runs the same topology and is tested |
 | Shadow mode | **Done, by construction** | The adapter is a sink with no Cloudflare credential and no outbound request |
 | Completeness limits and trust boundaries disclosed | **Done** | In every report (disclosures, completeness section, witness independence); `THREAT-MODEL.md` |
-| Adversarial regression tests | **Done** | 41 cases (`harborlight-adversarial`, also `go test`): 29 for the pilot log (2 pinned known limits) and 12 for the Witness log's Epoch 3 → 4 transition (WP-1), plus adapter, interop and Rekor tests |
+| Adversarial regression tests | **Done** | 50 cases (`harborlight-adversarial`, also `go test`): 29 for the pilot log (2 pinned known limits) and 21 for the Witness log's Epoch 3 → 4 transition (WP-1 and its CNSA 2.0 amendment), each run on both hash profiles, plus adapter, interop and Rekor tests |
 | Lucid kept inside the research harness | **Done** | No pilot component references it |
 | Exportable verification report | **Done** | `--report` (single-file HTML, no scripts) and `--json` |
 | Costs, resources, maintenance | **Done (measured)** | `BENCHMARKS-AND-COST.md`. Prices are deliberately left as variables |
@@ -52,7 +52,7 @@ Branch `stage2/pilot`. Everything below was run on the development workstation u
 | D2 checkpoints + witness client | done |
 | D3 Cloudflare adapter + generator | done |
 | D4 install package | `demo.sh` tested; Compose written, not run |
-| D5 adversarial suite | done (41/41: 29 pilot cases, 2 of them known limits, and 12 Witness epoch-transition cases) |
+| D5 adversarial suite | done (50/50: 29 pilot cases, 2 of them known limits, and 21 Witness epoch-transition cases on both hash profiles) |
 | D6 report | done |
 | D7 benchmarks | done (1M events, one machine) |
 | D8 cost per 1M | done: quantities plus a worked example at published DigitalOcean, Cloudflare R2 and Hetzner list prices (2026-11-30); AWS prices TO VERIFY |

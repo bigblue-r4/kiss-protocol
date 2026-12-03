@@ -2,6 +2,7 @@ package enforcer
 
 import (
 	"context"
+	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
 	"testing"
 	"time"
 
@@ -72,7 +73,7 @@ collect:
 	}
 	// Leaf hashes must be non-zero.
 	var zero [32]byte
-	if got[0].LeafHash == zero {
+	if len(got[0].LeafHash) == 0 || merkle.Equal(got[0].LeafHash, zero[:]) {
 		t.Error("first leaf hash is zero")
 	}
 }

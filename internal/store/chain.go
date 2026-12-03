@@ -1,7 +1,6 @@
 package store
 
 import (
-	"crypto/ed25519"
 	"errors"
 	"fmt"
 
@@ -16,16 +15,17 @@ import (
 //  2. the transition bundle verifies against prev's head, which must be the
 //     exact head the record names: an old log cut short, or one that kept
 //     growing after the transition, does not match;
-//  3. next, the new epoch's export, verifies under SHA-256 and nextPins, its
+//  3. next, the new epoch's export, verifies under the algorithm the record
+//     names (sha-256 or sha-384) and nextPins (Ed25519 and ML-DSA-87), its
 //     head extends the bundle's new-epoch head (no truncation of the new
 //     log), and its record 1 is the one the bundle carries.
 //
 // Legacy BLAKE3 is accepted for the old side only when its epoch is ≤3.
-func VerifyEpochChain(prev Export, prevPins []ed25519.PublicKey, b logepoch.Bundle, operators []ed25519.PublicKey, next Export, nextPins []ed25519.PublicKey) error {
+func VerifyEpochChain(prev Export, prevPins logepoch.Pins, b logepoch.Bundle, operators logepoch.Keys, next Export, nextPins logepoch.Pins) error {
 	if _, err := VerifyExport(prev, prevPins, nil); err != nil {
 		return fmt.Errorf("old epoch: %w", err)
 	}
-	if err := logepoch.VerifyBundle(b, prev.Head, logepoch.Keys{Operator: operators, Prev: prevPins, New: nextPins}); err != nil {
+	if err := logepoch.VerifyBundle(b, prev.Head, logepoch.Keys{Operator: operators.Operator, OperatorPQ: operators.OperatorPQ, NewOperator: operators.NewOperator, Prev: prevPins, New: nextPins}); err != nil {
 		return fmt.Errorf("transition: %w", err)
 	}
 	np, err := HeadParams(next.Head)

@@ -167,13 +167,11 @@ func TestInclusionProofRoundtrip(t *testing.T) {
 
 	// Obtain the current root from the head.
 	head := s.Head()
-	rootBytes, _ := hex.DecodeString(head.Root)
-	var root [32]byte
-	copy(root[:], rootBytes)
+	root, _ := hex.DecodeString(head.Root)
 
 	// Prove and verify each leaf.
 	entries, _ := ReadAll(s.Path()[:len(s.Path())-len(logFilename)], testKey())
-	leaves := make([][32]byte, len(entries))
+	leaves := make([]merkle.Hash, len(entries))
 	for i, e := range entries {
 		leaves[i] = leafHash(merkle.BLAKE3, e)
 	}
@@ -345,14 +343,14 @@ func TestLeafAccessorsMatchRootAt(t *testing.T) {
 	if len(all) != 5 || len(s.LeavesFrom(3)) != 2 || s.LeavesFrom(5) != nil {
 		t.Fatal("LeavesFrom ranges wrong")
 	}
-	if l, ok := s.LeafAt(4); !ok || l != all[4] {
+	if l, ok := s.LeafAt(4); !ok || !merkle.Equal(l, all[4]) {
 		t.Fatal("LeafAt(4) mismatch")
 	}
 	if _, ok := s.LeafAt(5); ok {
 		t.Fatal("LeafAt out of range returned ok")
 	}
 	all[0][0] ^= 0xff // a copy: must not alter the store
-	if l, _ := s.LeafAt(0); l == all[0] {
+	if l, _ := s.LeafAt(0); merkle.Equal(l, all[0]) {
 		t.Fatal("LeavesFrom returned the store's own slice")
 	}
 	want, _ := s.RootAt(5)

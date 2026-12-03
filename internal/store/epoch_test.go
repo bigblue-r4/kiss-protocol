@@ -5,6 +5,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"filippo.io/mldsa"
+	"github.com/bigblue-r4/kiss-protocol/internal/signer"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +17,28 @@ import (
 )
 
 var epoch4 = Params{Epoch: 4, Alg: merkle.SHA256}
+
+// epoch4Profiles are the two Epoch 4 hash profiles; the Epoch 4 tests run on
+// both.
+var epoch4Profiles = []Params{{Epoch: 4, Alg: merkle.SHA256}, {Epoch: 4, Alg: merkle.SHA384}}
+
+// newTestHybrid is an Epoch 4 witness signer: Ed25519 and ML-DSA-87.
+func newTestHybrid(t *testing.T) *signer.Hybrid {
+	t.Helper()
+	pq, err := mldsa.GenerateKey(mldsa.MLDSA87())
+	if err != nil {
+		t.Fatal(err)
+	}
+	k, err := signer.NewMLDSA87FromKey(pq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return signer.NewHybrid(newTestDevSigner(t), k)
+}
+
+func hpins(h *signer.Hybrid) logepoch.Pins {
+	return logepoch.Pins{Ed25519: []ed25519.PublicKey{h.PublicKey()}, MLDSA87: []*mldsa.PublicKey{h.PQPublicKey()}}
+}
 
 func appendE(t *testing.T, s *Store, n int) {
 	t.Helper()
@@ -76,7 +100,7 @@ func TestLegacyHeadUnchanged(t *testing.T) {
 		}
 	}
 	entries, _ := ReadAll(dir, testKey())
-	var leaves [][32]byte
+	var leaves []merkle.Hash
 	for _, e := range entries {
 		b, _ := json.Marshal(e)
 		leaves = append(leaves, merkle.HashLeaf(b))
@@ -86,13 +110,19 @@ func TestLegacyHeadUnchanged(t *testing.T) {
 		t.Fatal("legacy root is not the BLAKE3 root")
 	}
 	sig, _ := hex.DecodeString(h.Signature)
-	if !ed25519.Verify(sg.PublicKey(), treeHeadSigInput(3, root), sig) {
+	if !ed25519.Verify(sg.PublicKey(), logepoch.SigInputV1(3, root), sig) {
 		t.Fatal("legacy signature is not over size_be8 || root")
 	}
 }
 
 func TestEpoch4StoreRoundTrip(t *testing.T) {
-	dir, sg := t.TempDir(), newTestDevSigner(t)
+	for _, ep := range epoch4Profiles {
+		t.Run(ep.Alg.String(), func(t *testing.T) { testEpoch4RoundTrip(t, ep) })
+	}
+}
+
+func testEpoch4RoundTrip(t *testing.T, epoch4 Params) {
+	dir, sg := t.TempDir(), newTestHybrid(t)
 	s, err := OpenEpoch(dir, testKey(), sg, nil, epoch4)
 	if err != nil {
 		t.Fatal(err)
@@ -104,21 +134,25 @@ func TestEpoch4StoreRoundTrip(t *testing.T) {
 	_ = s.Close()
 
 	h, _ := storedHeadJSON(t, dir)
-	if h.V != logepoch.HeadV2 || h.Epoch != 4 || h.Alg != "sha-256" || h.MACAlg != "hmac-sha-256" || h.SigAlg != "ed25519" {
+	if h.V != logepoch.HeadV2 || h.Epoch != 4 || h.Alg != epoch4.Alg.String() || h.MACAlg != logepoch.MACAlgFor(h.Alg) || h.SigAlg != "ed25519" ||
+		h.PQSigAlg != "ml-dsa-87" || h.PQSignature == "" || h.PQSignerKey == "" {
 		t.Fatalf("v2 head fields: %+v", h)
 	}
 	entries, _ := ReadAll(dir, testKey())
-	var leaves [][32]byte
+	var leaves []merkle.Hash
 	for _, e := range entries {
 		b, _ := json.Marshal(e)
-		leaves = append(leaves, merkle.SHA256.HashLeaf(b))
+		leaves = append(leaves, epoch4.Alg.HashLeaf(b))
 	}
-	root := merkle.SHA256.Root(leaves)
-	if h.Root != hex.EncodeToString(root[:]) {
-		t.Fatal("epoch 4 root is not the SHA-256 root")
+	root := epoch4.Alg.Root(leaves)
+	if h.Root != hex.EncodeToString(root) || len(root) != epoch4.Alg.Size() {
+		t.Fatalf("epoch 4 root is not the %s root", epoch4.Alg)
 	}
-	if _, err := h.VerifySignature([]ed25519.PublicKey{sg.PublicKey()}); err != nil {
+	if _, err := h.VerifySignature(hpins(sg)); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := h.VerifySignature(logepoch.EdPins(hpins(sg).Ed25519)); err == nil {
+		t.Fatal("an Epoch 4 head verified with the Ed25519 key alone")
 	}
 
 	// Reopen with the same params, append more, verify read-only.
@@ -128,7 +162,10 @@ func TestEpoch4StoreRoundTrip(t *testing.T) {
 	}
 	appendE(t, s, 2)
 	_ = s.Close()
-	r, err := OpenPinned(dir, testKey(), []ed25519.PublicKey{sg.PublicKey()})
+	if _, err := OpenPinned(dir, testKey(), hpins(sg).Ed25519); err == nil {
+		t.Fatal("an Epoch 4 log opened with only its Ed25519 key pinned")
+	}
+	r, err := OpenPinnedKeys(dir, testKey(), hpins(sg))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,26 +178,28 @@ func TestEpoch4StoreRoundTrip(t *testing.T) {
 	}
 	b, _ := json.Marshal(e)
 	hr, _ := r.Head().RootBytes()
-	if err := merkle.SHA256.Verify(hr, merkle.SHA256.HashLeaf(b), p); err != nil {
+	if err := epoch4.Alg.Verify(hr, epoch4.Alg.HashLeaf(b), p); err != nil {
 		t.Fatal(err)
 	}
-	if merkle.BLAKE3.Verify(hr, merkle.BLAKE3.HashLeaf(b), p) == nil {
-		t.Fatal("epoch 4 proof verified as BLAKE3")
+	for _, other := range []merkle.Alg{merkle.BLAKE3, merkle.SHA256, merkle.SHA384} {
+		if other != epoch4.Alg && other.Verify(hr, other.HashLeaf(b), p) == nil {
+			t.Fatalf("epoch 4 proof verified as %s", other)
+		}
 	}
 
-	// Export and consistency, SHA-256 throughout.
+	// Export and consistency, under the log's profile throughout.
 	x, err := ExportDir(dir, testKey(), Filter{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := VerifyExport(x, []ed25519.PublicKey{sg.PublicKey()}, []TreeHead{h}); err != nil {
+	if _, err := VerifyExport(x, hpins(sg), []TreeHead{h}); err != nil {
 		t.Fatal(err)
 	}
 	d, err := r.ConsistencyProof(5)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := VerifyConsistency(h, x.Head, d, []ed25519.PublicKey{sg.PublicKey()}); err != nil {
+	if err := VerifyConsistency(h, x.Head, d, hpins(sg)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -183,19 +222,32 @@ func TestEpochMismatchRefused(t *testing.T) {
 	if _, err := OpenEpoch(e4Dir, testKey(), nil, nil, Params{Epoch: 5, Alg: merkle.SHA256}); !errors.Is(err, ErrEpochMismatch) {
 		t.Fatalf("epoch 4 log opened as epoch 5: %v", err)
 	}
+	// The profile is recorded: a sha-256 log is not opened as sha-384.
+	if _, err := OpenEpoch(e4Dir, testKey(), nil, nil, Params{Epoch: 4, Alg: merkle.SHA384}); !errors.Is(err, ErrEpochMismatch) {
+		t.Fatalf("sha-256 epoch 4 log opened as sha-384: %v", err)
+	}
+	// An Epoch 4 log is not opened for writing with an Ed25519-only signer.
+	if _, err := OpenEpoch(e4Dir, testKey(), newTestDevSigner(t), nil, epoch4); !errors.Is(err, ErrNeedHybridSigner) {
+		t.Fatalf("epoch 4 with an Ed25519-only signer: %v", err)
+	}
 }
 
 // Tampering with the recorded parameters is caught: by the MAC without a
 // signer (which binds them from Epoch 4), and by the signature with one.
 func TestEpochHeadTamper(t *testing.T) {
+	for _, ep := range epoch4Profiles {
+		t.Run(ep.Alg.String(), func(t *testing.T) { testEpochHeadTamper(t, ep) })
+	}
+}
+
+func testEpochHeadTamper(t *testing.T, epoch4 Params) {
 	for _, signed := range []bool{false, true} {
 		dir := t.TempDir()
-		var sg *testDevSigner
-		var pins []ed25519.PublicKey
+		var pins logepoch.Pins
 		s, err := OpenEpoch(dir, testKey(), nil, nil, epoch4)
 		if signed {
-			sg = newTestDevSigner(t)
-			pins = []ed25519.PublicKey{sg.PublicKey()}
+			sg := newTestHybrid(t)
+			pins = hpins(sg)
 			s, err = OpenEpoch(dir, testKey(), sg, nil, epoch4)
 		}
 		if err != nil {
@@ -205,19 +257,22 @@ func TestEpochHeadTamper(t *testing.T) {
 		_ = s.Close()
 		orig, _ := os.ReadFile(filepath.Join(dir, treeHeadFilename))
 		for name, f := range map[string]func(*TreeHead){
-			"epoch 5":            func(h *TreeHead) { h.Epoch = 5 },
-			"alg blake3":         func(h *TreeHead) { h.Alg = "blake3" },
-			"stripped to v1":     func(h *TreeHead) { h.V, h.Epoch, h.Alg, h.MACAlg, h.SigAlg = 0, 0, "", "", "" },
+			"epoch 5":    func(h *TreeHead) { h.Epoch = 5 },
+			"alg blake3": func(h *TreeHead) { h.Alg = "blake3" },
+			"stripped to v1": func(h *TreeHead) {
+				h.V, h.Epoch, h.Alg, h.MACAlg, h.SigAlg, h.PQSigAlg, h.PQSignature, h.PQSignerKey = 0, 0, "", "", "", "", "", ""
+			},
 			"epoch 3 v2":         func(h *TreeHead) { h.Epoch = 3 },
 			"unknown version 3":  func(h *TreeHead) { h.V = 3 },
 			"mac_alg relabelled": func(h *TreeHead) { h.MACAlg = "blake3-keyed" },
+			"other profile":      func(h *TreeHead) { h.Alg = otherAlg(h.Alg); h.MACAlg = logepoch.MACAlgFor(h.Alg) },
 		} {
 			var h TreeHead
 			_ = json.Unmarshal(orig, &h)
 			f(&h)
 			b, _ := json.Marshal(h)
 			_ = os.WriteFile(filepath.Join(dir, treeHeadFilename), b, 0o600)
-			if _, err := OpenPinned(dir, testKey(), pins); err == nil {
+			if _, err := OpenPinnedKeys(dir, testKey(), pins); err == nil {
 				t.Errorf("signed=%v %s: read-only open accepted the head", signed, name)
 			}
 			if _, err := OpenEpoch(dir, testKey(), nil, nil, epoch4); err == nil {
@@ -225,7 +280,7 @@ func TestEpochHeadTamper(t *testing.T) {
 			}
 		}
 		_ = os.WriteFile(filepath.Join(dir, treeHeadFilename), orig, 0o600)
-		if _, err := OpenPinned(dir, testKey(), pins); err != nil {
+		if _, err := OpenPinnedKeys(dir, testKey(), pins); err != nil {
 			t.Fatalf("restored head: %v", err)
 		}
 	}
@@ -234,7 +289,7 @@ func TestEpochHeadTamper(t *testing.T) {
 // A BLAKE3 record after the switch: an Epoch 4 export whose leaf for a
 // record is the BLAKE3 leaf does not verify, whatever the head says.
 func TestEpoch4ExportRejectsBLAKE3Leaf(t *testing.T) {
-	dir, sg := t.TempDir(), newTestDevSigner(t)
+	dir, sg := t.TempDir(), newTestHybrid(t)
 	s, _ := OpenEpoch(dir, testKey(), sg, nil, epoch4)
 	appendE(t, s, 3)
 	_ = s.Close()
@@ -243,17 +298,17 @@ func TestEpoch4ExportRejectsBLAKE3Leaf(t *testing.T) {
 		t.Fatal(err)
 	}
 	l := Legacy.LeafHash(x.Entries[1])
-	x.LeafHashes[1] = hex.EncodeToString(l[:])
-	_, err = VerifyExport(x, []ed25519.PublicKey{sg.PublicKey()}, nil)
+	x.LeafHashes[1] = hex.EncodeToString(l)
+	_, err = VerifyExport(x, hpins(sg), nil)
 	if err == nil || !strings.Contains(err.Error(), "root mismatch") {
 		t.Fatalf("BLAKE3 leaf in an epoch 4 export: %v", err)
 	}
 }
 
 func TestConsistencyAcrossEpochsRefused(t *testing.T) {
-	sg := newTestDevSigner(t)
+	sg := newTestHybrid(t)
 	a, b := t.TempDir(), t.TempDir()
-	s, _ := Open(a, testKey(), sg)
+	s, _ := Open(a, testKey(), sg.Ed)
 	appendE(t, s, 3)
 	_ = s.Close()
 	s, _ = OpenEpoch(b, testKey(), sg, nil, epoch4)
@@ -267,7 +322,14 @@ func TestConsistencyAcrossEpochsRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	d.OldRoot = ha.Root
-	if err := VerifyConsistency(ha, hb, d, []ed25519.PublicKey{sg.PublicKey()}); !errors.Is(err, ErrEpochMismatch) {
+	if err := VerifyConsistency(ha, hb, d, hpins(sg)); !errors.Is(err, ErrEpochMismatch) {
 		t.Fatalf("consistency across epochs: %v", err)
 	}
+}
+
+func otherAlg(a string) string {
+	if a == logepoch.AlgSHA256 {
+		return logepoch.AlgSHA384
+	}
+	return logepoch.AlgSHA256
 }

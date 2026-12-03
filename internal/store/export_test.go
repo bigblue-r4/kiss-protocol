@@ -4,6 +4,7 @@ import (
 	"crypto/ed25519"
 	"encoding/json"
 	"errors"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +43,7 @@ func roundTrip(t *testing.T, x Export) Export {
 	return y
 }
 
-func pins(s *testDevSigner) []ed25519.PublicKey { return []ed25519.PublicKey{s.PublicKey()} }
+func pins(s *testDevSigner) logepoch.Pins { return logepoch.EdPins([]ed25519.PublicKey{s.PublicKey()}) }
 
 func TestExportVerifiesOffline(t *testing.T) {
 	s := newTestDevSigner(t)
@@ -104,7 +105,7 @@ func TestExportDetectsDroppedLeaf(t *testing.T) {
 func TestExportNeedsAPinnedSigner(t *testing.T) {
 	s := newTestDevSigner(t)
 	x, _ := exportStore(t, s, "a").Export(Filter{})
-	if _, err := VerifyExport(x, nil, nil); err == nil {
+	if _, err := VerifyExport(x, logepoch.Pins{}, nil); err == nil {
 		t.Fatal("verified with no pin")
 	}
 	other := newTestDevSigner(t)

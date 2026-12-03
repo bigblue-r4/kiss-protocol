@@ -18,7 +18,9 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"filippo.io/mldsa"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"io"
 	"math/big"
 	"os"
@@ -92,13 +94,19 @@ type Policy struct {
 	Classes map[string]Class `toml:"classes"`
 	Breaker Breaker          `toml:"breaker"`
 
-	witnessKeys []ed25519.PublicKey
+	witnessKeys   []ed25519.PublicKey
+	witnessPQKeys []*mldsa.PublicKey
 }
 
 // Global holds settings that apply to every class.
 type Global struct {
 	WitnessKeys []string `toml:"witness_keys"` // pinned witness tree-head keys (hex)
-	HeadMaxAge  Duration `toml:"head_max_age"` // default 60s
+	// WitnessMLDSA87Keys are the witness's ML-DSA-87 tree-head keys (hex,
+	// 2592 bytes each): required to verify an Epoch 4 witness log, whose
+	// heads are signed with Ed25519 and ML-DSA-87 (pkg/logepoch). They are in
+	// the policy, not in a separate file, so the policy hash covers them.
+	WitnessMLDSA87Keys []string `toml:"witness_mldsa87_keys"`
+	HeadMaxAge         Duration `toml:"head_max_age"` // default 60s
 	// WitnessDriftIntervalSec is the witness's drift_interval_sec as the
 	// operator deployed it. Heads only arrive that often on a quiet host, so
 	// it must be at most head_max_age/2 (C9).
@@ -289,6 +297,14 @@ func (p *Policy) normalize() error {
 			return fmt.Errorf("global.witness_keys[%d] is not a hex ed25519 key", i)
 		}
 		p.witnessKeys = append(p.witnessKeys, ed25519.PublicKey(raw))
+	}
+	p.witnessPQKeys = nil
+	for i, k := range g.WitnessMLDSA87Keys {
+		pq, err := logepoch.ParseMLDSA87PublicKeyHex(k)
+		if err != nil {
+			return fmt.Errorf("global.witness_mldsa87_keys[%d]: %v", i, err)
+		}
+		p.witnessPQKeys = append(p.witnessPQKeys, pq)
 	}
 	if g.HeadMaxAge.Duration == 0 {
 		g.HeadMaxAge.Duration = DefaultHeadMaxAge
@@ -500,6 +516,11 @@ func (p *Policy) normalizeClass(name string, c *Class) error {
 // WitnessKeys returns the pinned witness keys.
 func (p *Policy) WitnessKeys() []ed25519.PublicKey {
 	return append([]ed25519.PublicKey(nil), p.witnessKeys...)
+}
+
+// WitnessPins returns the pinned witness keys, Ed25519 and ML-DSA-87.
+func (p *Policy) WitnessPins() logepoch.Pins {
+	return logepoch.Pins{Ed25519: p.WitnessKeys(), MLDSA87: append([]*mldsa.PublicKey(nil), p.witnessPQKeys...)}
 }
 
 // ClassNames returns the class names, sorted.

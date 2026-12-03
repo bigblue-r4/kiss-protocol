@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"io"
 	"os"
 	"path/filepath"
@@ -193,7 +194,7 @@ func (d *Daemon) loadPolicy(priors []store.TreeHead) {
 	}
 	if d.view == nil {
 		v, verr := evidence.New(evidence.Config{Dir: d.cfg.WitnessDir, Key: d.cfg.LogKey,
-			Pins: l.Policy.WitnessKeys(), Priors: priors, Now: d.cfg.Now})
+			Pins: l.Policy.WitnessPins(), Priors: priors, Now: d.cfg.Now})
 		if verr != nil {
 			d.polErr = fmt.Errorf("%w: evidence view: %v", policy.ErrInvalid, verr)
 			_ = d.record("policy_invalid", "CRITICAL", map[string]string{"error": d.polErr.Error()}) // deny-all either way
@@ -205,8 +206,8 @@ func (d *Daemon) loadPolicy(priors []store.TreeHead) {
 	} else {
 		// The view's pins are fixed at its creation: a reload that changes
 		// witness_keys takes effect at the next restart, and says so.
-		if !sameKeys(l.Policy.WitnessKeys(), d.pol.Policy.WitnessKeys()) {
-			d.logf("policy changes witness_keys: restart the gate to re-pin the witness")
+		if !sameKeys(l.Policy.WitnessPins(), d.pol.Policy.WitnessPins()) {
+			d.logf("policy changes witness_keys or witness_mldsa87_keys: restart the gate to re-pin the witness")
 		}
 		d.core.SetPolicy(l)
 	}
@@ -214,12 +215,17 @@ func (d *Daemon) loadPolicy(priors []store.TreeHead) {
 	_ = d.record("policy_load", "", map[string]string{"policy_hash": l.Hash, "signed_by": l.SignedBy, "path": d.cfg.PolicyPath})
 }
 
-func sameKeys(a, b []ed25519.PublicKey) bool {
-	if len(a) != len(b) {
+func sameKeys(a, b logepoch.Pins) bool {
+	if len(a.Ed25519) != len(b.Ed25519) || len(a.MLDSA87) != len(b.MLDSA87) {
 		return false
 	}
-	for i := range a {
-		if !a[i].Equal(b[i]) {
+	for i := range a.Ed25519 {
+		if !a.Ed25519[i].Equal(b.Ed25519[i]) {
+			return false
+		}
+	}
+	for i := range a.MLDSA87 {
+		if !a.MLDSA87[i].Equal(b.MLDSA87[i]) {
 			return false
 		}
 	}

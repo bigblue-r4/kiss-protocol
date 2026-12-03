@@ -1,0 +1,159 @@
+# CNSA 2.0 alignment of the Witness log (WP-1 amendment)
+
+**Status:** code in PR #87, **not rolled out**. The amendment needs Chris's approval before merge.
+**Format reference:** `pkg/logepoch` (heads, transition record, pins), `internal/merkle` (trees), `internal/signer/mldsa.go` (keys).
+**Related:**
+- `docs/epoch4-migration.md`: the rollout steps;
+- `docs/crypto/KEY-ROTATION-RUNBOOK.md`: the operator keys;
+- `docs/crypto/CBOM.json` and `CBOM.md`: what the code uses, by file and line;
+- `docs/crypto/RELEASE-SIGNING-PLAN.md`: release signing.
+
+This is a design note, not a compliance claim. CNSA 2.0 compliance is a property of a deployed system and its validated modules. Nothing here is FIPS-validated (see "Library" below).
+
+## What changed
+
+| | Legacy epochs (BLAKE3) | SHA-2 epoch, `sha-256` profile (default) | SHA-2 epoch, `sha-384` profile (CNSA 2.0) |
+|---|---|---|---|
+| Tree | BLAKE3, RFC 6962 prefixes | RFC 6962 SHA-256 (the PoC draft's evidence tree) | RFC 6962 over SHA-384, 48-byte hashes |
+| Head MAC | BLAKE3-keyed | HMAC-SHA-256 | HMAC-SHA-384 |
+| Head signature | Ed25519 | Ed25519 **and** ML-DSA-87, both required | Ed25519 **and** ML-DSA-87, both required |
+| Leaf feed (`leaves.bin`) | 32 bytes a leaf | 32 bytes a leaf | 48 bytes a leaf |
+| Transition record | n/a | old operator Ed25519 + new operator Ed25519 + new operator ML-DSA-87 | the same |
+
+## A: hash profiles
+
+- A log chooses its profile once, at `witness init`, in the config:
+  - `"log_hash_alg": "sha-256"` (the default profile: the draft's evidence tree, interoperable with C2SP tooling);
+  - `"log_hash_alg": "sha-384"` (CNSA 2.0).
+- Nothing is defaulted in code. A SHA-2 epoch with no `log_hash_alg` is refused (C7.7.3).
+- The profile is **recorded per epoch**:
+  - in every v2 head (`alg`, and `mac_alg`, which must match it);
+  - in the signed transition record (`to.alg`).
+- A verifier rejects any algorithm that is not the one recorded for that epoch:
+  - a head of the other profile (`logepoch.CheckRecordedAlg`; adversarial E21);
+  - a log opened under the other profile (`store.ErrEpochMismatch`);
+  - a leaf feed read under the other profile (`verify-leaves --alg`);
+  - BLAKE3 at any SHA-2 epoch.
+- **Both profiles are tested:**
+  - `internal/merkle` checks SHA-384 against an independent RFC 6962 implementation written from the RFC, plus a known answer from Python's `hashlib`;
+  - the store, logepoch, gate-evidence, witnessproof, mirror, `poc-verify` and `witness epoch` tests run on both profiles;
+  - every adversarial epoch case runs on both, and counts only if both give the expected result.
+
+## B: hybrid signatures
+
+- Every SHA-2-epoch head and every transition record is signed with Ed25519 and ML-DSA-87 (FIPS 204).
+- Both signatures are over the same message:
+  - heads: `SigInputV2` (`"kiss-witness-tree-head/v2\n" ‖ epoch ‖ alg ‖ size ‖ root`);
+  - records: `Transition.SigInput`, which covers every key in the record.
+- ML-DSA-87 also gets a FIPS 204 context string (`kiss-witness-tree-head/v2`, `kiss-epoch-transition/v1`), so a head signature cannot be presented as a record signature.
+- **Verification requires both halves.** A head with one signature and not the other is malformed (`logepoch.ErrHybridSig`). A missing, invalid, unpinned or wrong-context half is rejected. The tests and adversarial cases cover each:
+  - E13: ML-DSA-87 stripped;
+  - E14: ML-DSA-87 corrupted;
+  - E15: Ed25519 corrupted;
+  - E16: real Ed25519 key with the attacker's ML-DSA-87;
+  - E18 and E19: the record's ML-DSA-87 missing or corrupted.
+- **Pins:** an Epoch 4 head verifies only when both its Ed25519 and its ML-DSA-87 keys are pinned (`logepoch.Pins`).
+  - CLI: `--pq-pubkey-file` on `witness verify|audit|prove|verify-export|verify-consistency`; `--pq-pubkey-file` on `poc-verify --transition` and `witness epoch verify`.
+  - Gate: `global.witness_mldsa87_keys` in the policy, so the policy hash covers the pin.
+- The ML-DSA-87 key travels in the head (`pq_signer_key`, 2,592 bytes) and is checked against whole-key pins. A v2 head grows from about 0.5 KB to about 15 KB. The mirror's `heads.jsonl` grows by that much per pull.
+- Signing is hedged: fresh OS randomness per signature, as FIPS 204 recommends.
+
+### Library: `filippo.io/mldsa` v1.0.0
+
+- Go 1.26.11 (the pinned toolchain) has ML-DSA only as an internal package, `crypto/internal/fips140/mldsa`, with no public API. `crypto/mldsa` arrives in Go 1.27.
+- `filippo.io/mldsa` is that same standard-library code, published as a module by Filippo Valsorda, who maintains Go's cryptography:
+  - on Go 1.25–1.26 it is the extracted implementation, with very few changes;
+  - from Go 1.27 it is a type alias for `crypto/mldsa`, so switching later needs no code change;
+  - it has no dependencies;
+  - it is tested with Wycheproof and the standard library's ACVP and known-answer vectors.
+- **Pinned:**
+  - `go.mod`: `filippo.io/mldsa v1.0.0`;
+  - `go.sum`: `h1:DSyjDhIEKrGEO/RZfI60iuXI83Yzy8jDcbqMuPySK5U=`;
+  - checked against the Go checksum database (`go mod verify`).
+- **Why not Cloudflare's CIRCL:** CIRCL is maintained and implements FIPS 204 as well. It is a larger module, though, with an API that will not become the standard library's.
+- **Not FIPS-validated:** neither library is a validated module. The Go Cryptographic Module's ML-DSA will be, once validated, under `GOFIPS140`. No CMVP certificate covers it today.
+- `pkg/logepoch` and `pkg/pocverify` (the off-host verifiers) were standard-library-only. `filippo.io/mldsa` is now the one named exception (`tests/importboundary_test.go`).
+
+## C: key rotation at the SHA-2 boundary
+
+- The **old** operator key (Ed25519, on the USB stick) signs the transition record. That is what lets a verifier who trusts only today's key accept the new epoch.
+- In the same record the operator **rotates** to a new Ed25519 + ML-DSA-87 key set, and both new keys sign too (proof of possession).
+- From then on, an operator signature on a transition must be hybrid. A later transition signed by a classical key alone is refused (`TestLaterTransitionNeedsHybridOperator`).
+- At the boundary a record without a rotation is refused (E17, `ErrKeyRotation`).
+- A record whose new key set equals the old key is refused.
+- **Limit, stated plainly:** at the boundary the authority is still the classical old key. An attacker who can forge it (with a quantum computer, or by stealing it before the switch) could rotate to keys of their own.
+  - Defence: publish the new operator public keys out of band and pin them (`--new-operator-pubkey`, `--new-operator-pq-pubkey-file`). Adversarial E20 shows a stolen old key failing against a verifier that pinned them.
+  - The post-quantum assurance starts at the first pinned hybrid key.
+- **Key generation:**
+  - Operator keys: `witness epoch keygen --out DIR`, on the operator's own device. It reads the OS CSPRNG (Go `crypto/rand`, which is `getrandom(2)` on Linux) and refuses to run when a CI environment variable is set.
+  - Witness ML-DSA-87 key: `witness init` creates it on the witness host from the same source, and refuses to reuse one left by an earlier epoch.
+  - Tests use throwaway keys only.
+
+### Keys sourced from IBM Quantum jobs (C, report only)
+
+**None found.** Searched on 2026-12-02:
+- the LAB home directory: notes, scripts, configs, Claude and Codex transcripts;
+- `~/src` and the other repos;
+- the sentinel-backup stick: text files under 1 MB, and `operator-key-backup/`.
+
+The searches looked for `qiskit`, IBM Quantum service names, backend names (`ibm_*`), "QRNG" and "quantum random/entropy/seed/key". There is no Qiskit install, no `~/.qiskit`, and no IBM Quantum token or job record.
+
+The case-insensitive hits were all base64 noise in transcripts, quantum-chromodynamics test text in memory-engine, an SBH benchmark prompt, or this mission's own text.
+
+Known keys and where their material came from:
+
+| Key | Generated by | Random source |
+|---|---|---|
+| Witness host key `ec1e1c11…` (Epochs 3–5) | `signer.NewSoftware` on the OptiPlex | Go `crypto/rand` |
+| Operator key (`optiplex-operator.key.gpg` on the stick) | `witness accept keygen` (`accept.Keygen`) | Go `crypto/rand` (`ed25519.GenerateKey(rand.Reader)`) |
+| SSH keys (LAB → OptiPlex) | `ssh-keygen` | OpenSSH, OS random source |
+| Release signing | cosign keyless (Sigstore, ephemeral ECDSA P-256) | Sigstore client |
+| Rekor anchor key (pilot) | `harborlight-log anchor-keygen` | Go `crypto/rand` |
+
+**Not searched:**
+- the OptiPlex, because no agent runs there;
+- the ann-backup drive, which is not attached;
+- the inside of `optiplex-operator.key.gpg`, which stays encrypted.
+
+If any key was made from IBM Quantum output, it was made on one of those, and only Chris can say.
+
+## D: post-quantum key exchange on the links (report)
+
+Observed 2026-12-02 from the LAB:
+
+| Link | Transport | Key exchange in use | Hybrid PQ? | Gap |
+|---|---|---|---|---|
+| Witness event feeds (`event_feeds`, SBH, Pipelock, farm events) | local NDJSON files the witness tails | none: no network | n/a | none for transport. The files are as safe as the host |
+| Mirror pull (`witness-mirror-pull`, LAB → OptiPlex) | SSH | `sntrup761x25519-sha512@openssh.com`. LAB client OpenSSH 9.6p1; OptiPlex server OpenSSH 10.2p1 | **yes, but not ML-KEM** (Streamlined NTRU Prime + X25519) | LAB OpenSSH 9.6 has no `mlkem768x25519-sha256` (added in 9.9); the OptiPlex offers it. Even so, no OpenSSH offers ML-KEM-1024, which CNSA 2.0 names. Host and user keys are Ed25519 (classical authentication) |
+| D13 link (LAB → OptiPlex witness B) | `ssh -L` over the same pinned host, then plain HTTP inside the tunnel to 127.0.0.1:18101 | the same: `sntrup761x25519-sha512` | the same | the same. The inner HTTP has no TLS and relies on the tunnel |
+| Pilot `harborlight-log` and `harborlight-verify` | plain HTTP on 127.0.0.1 | none | n/a | local only |
+| `harborlight-cf-adapter` TLS (optional) and Go TLS clients (mirror S3/static backends, Rekor) | Go 1.26 `crypto/tls` defaults (no `CurvePreferences` set anywhere; no `tlsmlkem` GODEBUG) | offers `X25519MLKEM768`, `SecP256r1MLKEM768`, `SecP384r1MLKEM1024`, in that order | yes with a peer that supports it | CNSA 2.0 wants `SecP384r1MLKEM1024` (ML-KEM-1024) first; certificates stay classical |
+
+**To close the gaps:**
+- upgrade the LAB's OpenSSH to 9.9 or later (Ubuntu 26.04 ships 10.x) and set `KexAlgorithms mlkem768x25519-sha256` for `Host optiplex`;
+- for CNSA 2.0 proper, a WireGuard- or TLS-based link with ML-KEM-1024;
+- set `CurvePreferences: [SecP384r1MLKEM1024, …]` on the Go TLS configs that matter.
+
+None of these were changed: they are host and configuration changes for Chris.
+
+## Rekor (open decision)
+
+`rekor.WitnessHeadDigest` still anchors only sha-256-profile heads; a sha-384 head is refused (tested). The original WP-1 rule was "anchor the SHA-256 head only". With a sha-384 profile there are two ways to anchor, and choosing is Chris's call:
+- (a) Rekor `hashedrekord` with `sha384`;
+- (b) SHA-256 of the head's signed input, as now.
+
+Either way the anchor signature is ECDSA P-256 (Rekor's and ours), which is not post-quantum.
+
+## Not changed, and why
+
+- **C2SP checkpoints** (`pkg/checkpoint`, `pkg/tlog`, the pilot log and its omniwitness cosigners) stay SHA-256 and Ed25519. C2SP tlog-checkpoint and tlog-cosignature fix those. The witness network has no ML-DSA cosignatures. The "checkpoints" this amendment signs hybrid are the Witness log's tree heads.
+- **PoC tokens** (`pkg/pocverify`) verify EdDSA only, as the draft defines. A CNSA 2.0 profile there is an upstream question (`docs/poc/upstream/cnsa2-profile.md`, draft PR #88).
+- **YubiKey PIV** cannot hold an ML-DSA key. On a PIV install the ML-DSA-87 key is always a file, readable by root, which is the same exposure as the software Ed25519 key.
+- **Log encryption** is already AES-256-GCM, which is CNSA 2.0. Its key comes from HKDF-SHA-256 over `/etc/machine-id`, which is not secret. That is a known gap (C07 7.3.2), not a CNSA one.
+
+## Epoch numbering (needs a decision)
+
+- The code calls the first SHA-2 epoch **4** and accepts BLAKE3 only for epochs ≤3, as the WP-1 mission said.
+- The live OptiPlex log is already **Epoch 5**: the LAB ledger `witness-mirror/optiplex/EPOCHS.txt` shows Epoch 4 started 2026-11-21 and Epoch 5 on 2026-11-22, both BLAKE3. Legacy heads carry no epoch number, so the code cannot see this.
+- Rolled out as written, the transition record would call the closing BLAKE3 epoch "3" and the new one "4", reusing a number the ledger already gave to a BLAKE3 epoch.
+- **Recommendation:** make the first SHA-2 epoch 6 (`logepoch.FirstSHA256Epoch`, one constant, plus the tests and docs that say 4). Not done without Chris's go.

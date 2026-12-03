@@ -59,8 +59,11 @@ type Config struct {
 	WatchDirs  []string `json:"watch_dirs,omitempty"`
 	// LogEpoch and LogHashAlg declare the log's epoch and Merkle hash
 	// algorithm. Both absent: a legacy log (epochs 1–3, BLAKE3), as every log
-	// before Epoch 4 is. From Epoch 4 both are required and the algorithm is
-	// "sha-256" (docs/poc/WP1-HASH-DECISION.md, docs/epoch4-migration.md).
+	// before Epoch 4 is. From Epoch 4 both are required, and the algorithm is
+	// the log's hash profile: "sha-256" (the default profile, the spec's
+	// evidence tree) or "sha-384" (the CNSA 2.0 profile). Nothing is assumed
+	// when it is missing (docs/poc/WP1-HASH-DECISION.md, docs/crypto/CNSA2.md,
+	// docs/epoch4-migration.md).
 	// A log's head records them; the witness refuses a log whose head says
 	// otherwise. Changing them means a new epoch: a new primary_dir and
 	// `witness init`, never an edit of a running log.

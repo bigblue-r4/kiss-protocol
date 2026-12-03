@@ -28,6 +28,7 @@ package enforcer
 import (
 	"context"
 	"encoding/json"
+	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
 	"time"
 
 	"github.com/bigblue-r4/kiss-protocol/internal/store"
@@ -39,9 +40,10 @@ type Event struct {
 
 	// LeafIndex is the 0-based position of this entry in the Merkle tree.
 	LeafIndex uint64
-	// LeafHash is the RFC 6962 BLAKE3 leaf hash for this entry — usable for
+	// LeafHash is the RFC 6962 leaf hash for this entry, under the log's
+	// algorithm (BLAKE3 legacy, SHA-256 or SHA-384 from Epoch 4) — usable for
 	// inclusion-proof requests without re-serialising the entry.
-	LeafHash [32]byte
+	LeafHash merkle.Hash
 }
 
 // TailReader watches the kiss-core log directory for new entries and
@@ -121,7 +123,7 @@ func (r *TailReader) poll() {
 	}
 	// Recompute the full leaf set so we can provide verified hashes and
 	// detect any truncation or reordering of the on-disk log.
-	leaves := make([][32]byte, len(entries))
+	leaves := make([]merkle.Hash, len(entries))
 	for i, e := range entries {
 		b, _ := json.Marshal(e)
 		leaves[i] = p.Alg.HashLeaf(b)

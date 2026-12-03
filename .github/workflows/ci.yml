@@ -84,7 +84,7 @@ jobs:
           grep -q '^VERIFIED: ' "$RUNNER_TEMP/demo.out"
           grep -q '^FAILED: Records reproduce' "$RUNNER_TEMP/demo.out"
           grep -q '^UNVERIFIABLE: Witness quorum' "$RUNNER_TEMP/demo.out"
-          grep -q '41 of 41 cases matched' "$RUNNER_TEMP/demo.out"
+          grep -q '50 of 50 cases matched' "$RUNNER_TEMP/demo.out"
 
   reproducible-build:
     name: reproducible build

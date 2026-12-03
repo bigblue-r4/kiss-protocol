@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"io"
 	"net"
 	"net/http"
@@ -296,7 +297,7 @@ func (e *Env) Epoch() json.RawMessage {
 	return b
 }
 func (e *Env) Verifier(now func() time.Time) *gateenforce.Verifier {
-	w, err := witnessproof.New([]ed25519.PublicKey{e.Witness.PublicKey()})
+	w, err := witnessproof.New(logepoch.EdPins([]ed25519.PublicKey{e.Witness.PublicKey()}))
 	e.must(err)
 	v, err := gateenforce.New(gateenforce.Config{GateKeys: []ed25519.PublicKey{e.GateKey.PublicKey()}, Witness: w, Now: now})
 	e.must(err)

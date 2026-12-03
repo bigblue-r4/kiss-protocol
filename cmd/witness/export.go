@@ -1,9 +1,9 @@
 package main
 
 import (
-	"crypto/ed25519"
 	"encoding/json"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"os"
 	"time"
 
@@ -65,7 +65,7 @@ func cmdExport() {
 		fmt.Fprintf(os.Stderr, "[witness] EXPORT FAILED: %v\n", err)
 		os.Exit(1)
 	}
-	if len(pins) > 0 {
+	if len(pins.Ed25519) > 0 {
 		if _, err := store.VerifyExport(x, pins, nil); err != nil {
 			fmt.Fprintf(os.Stderr, "[witness] INTEGRITY FAILURE: %v\n", err)
 			os.Exit(1)
@@ -133,7 +133,7 @@ func cmdVerifyExport() {
 	fmt.Printf("OK  leaves=%d  root=%s  entries_checked=%d  prior_heads_ok=%d\n", r.Size, r.Root, r.EntriesSeen, r.PriorsOK)
 }
 
-func parseExportPins(args []string) ([]ed25519.PublicKey, []string) {
+func parseExportPins(args []string) (logepoch.Pins, []string) {
 	pins, rest, err := parseVerifierPins(args)
 	if err != nil {
 		fatal("%v", err)

@@ -24,10 +24,11 @@
 package evidence
 
 import (
-	"crypto/ed25519"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"math"
 	"sort"
 	"sync"
@@ -58,9 +59,11 @@ const (
 
 // Config configures a View.
 type Config struct {
-	Dir  string              // the witness primary directory
-	Key  []byte              // machine-derived log key (encrypt.DeriveKey(machid.Get()))
-	Pins []ed25519.PublicKey // witness tree-head keys; at least one
+	Dir string // the witness primary directory
+	Key []byte // machine-derived log key (encrypt.DeriveKey(machid.Get()))
+	// Pins are the witness tree-head keys; at least one Ed25519 key. An
+	// Epoch 4 log needs its ML-DSA-87 key pinned too (Pins.MLDSA87).
+	Pins logepoch.Pins
 	// Priors are heads retained from earlier runs (Priors() of the last view,
 	// persisted by the daemon). Each must be a prefix of the log.
 	Priors     []store.TreeHead
@@ -77,7 +80,7 @@ type View struct {
 	mu        sync.RWMutex
 	synced    bool
 	failure   error
-	leaves    [][32]byte
+	leaves    []merkle.Hash
 	fr        frontier
 	off       int64
 	head      store.TreeHead
@@ -97,7 +100,7 @@ type View struct {
 
 // New returns an unsynced view. The first Poll verifies the whole log.
 func New(cfg Config) (*View, error) {
-	if len(cfg.Pins) == 0 {
+	if len(cfg.Pins.Ed25519) == 0 {
 		return nil, errors.New("evidence: at least one pinned witness key is required")
 	}
 	if cfg.Dir == "" || len(cfg.Key) == 0 {
@@ -183,7 +186,7 @@ func (v *View) ingest(head store.TreeHead, entries []store.Entry, next int64) er
 		return v.fail(chain("tree head (size %d) is %s, the verified log is %s", head.Size, p, v.params))
 	}
 	fr := v.fr.clone()
-	leaves := make([][32]byte, len(entries))
+	leaves := make([]merkle.Hash, len(entries))
 	priors := v.cfg.Priors
 	for len(priors) > 0 && priors[0].Size <= have {
 		priors = priors[1:] // checked by an earlier ingest
@@ -214,7 +217,7 @@ func (v *View) ingest(head store.TreeHead, entries []store.Entry, next int64) er
 	return nil
 }
 
-func (v *View) accept(head store.TreeHead, leaves [][32]byte, fr frontier, next int64, entries []store.Entry) {
+func (v *View) accept(head store.TreeHead, leaves []merkle.Hash, fr frontier, next int64, entries []store.Entry) {
 	now := v.cfg.Now()
 	if fr.n > uint64(len(v.leaves)) {
 		v.grewAt = now
@@ -280,7 +283,7 @@ func (v *View) FullVerify() error {
 		defer v.mu.RUnlock()
 		return v.failure
 	}
-	held := append([][32]byte(nil), v.leaves...)
+	held := append([]merkle.Hash(nil), v.leaves...)
 	v.mu.RUnlock()
 
 	// A filter matching no source: the export still carries every leaf hash

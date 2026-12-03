@@ -2,6 +2,7 @@ package evidence
 
 import (
 	"crypto/ed25519"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"testing"
 	"time"
 
@@ -30,7 +31,7 @@ func BenchmarkPollIncremental(b *testing.B) {
 	dir := b.TempDir()
 	es := benchEntries(benchSize + b.N)
 	forge(t, dir, es[:benchSize], wk)
-	v, _ := New(Config{Dir: dir, Key: logKey, Pins: []ed25519.PublicKey{wk.PublicKey()}, Now: time.Now})
+	v, _ := New(Config{Dir: dir, Key: logKey, Pins: logepoch.EdPins([]ed25519.PublicKey{wk.PublicKey()}), Now: time.Now})
 	if err := v.Poll(); err != nil {
 		b.Fatal(err)
 	}
@@ -53,7 +54,7 @@ func BenchmarkBootstrap(b *testing.B) {
 	forge(t, dir, benchEntries(benchSize), wk)
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		v, _ := New(Config{Dir: dir, Key: logKey, Pins: []ed25519.PublicKey{wk.PublicKey()}, Now: time.Now})
+		v, _ := New(Config{Dir: dir, Key: logKey, Pins: logepoch.EdPins([]ed25519.PublicKey{wk.PublicKey()}), Now: time.Now})
 		if err := v.Poll(); err != nil {
 			b.Fatal(err)
 		}

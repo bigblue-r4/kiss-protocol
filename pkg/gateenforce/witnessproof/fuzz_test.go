@@ -2,6 +2,7 @@ package witnessproof
 
 import (
 	"crypto/ed25519"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"strings"
 	"testing"
 
@@ -27,7 +28,7 @@ func FuzzVerify(f *testing.F) {
 		}
 		w := proto.Witnessed{Head: proto.WitnessHead{Size: size, Root: h, Sig: strings.Repeat("cd", 64), SignerKey: strings.Repeat("00", 32)},
 			LeafIndex: index, Entry: entry, Proof: proof}
-		_ = Verify(w, h, []ed25519.PublicKey{pub})
+		_ = Verify(w, h, logepoch.EdPins([]ed25519.PublicKey{pub}))
 		// Past the signature check too: the structural checks must hold alone.
 		if index < size {
 			_ = auditPathLen(index, size)
