@@ -28,17 +28,17 @@ func TestConsistencyAllSizes(t *testing.T) {
 // RFC 6962 §2.1.3 worked example: the proofs for a 7-leaf tree.
 func TestConsistencyRFC6962Example(t *testing.T) {
 	d := makeLeaves(7)
-	h := func(a, b [32]byte) [32]byte { return HashNode(a, b) }
+	h := func(a, b Hash) Hash { return HashNode(a, b) }
 	a, b, c := h(d[0], d[1]), h(d[2], d[3]), h(d[4], d[5])
 	g, j := h(a, b), d[6]
 	i := h(c, j)
 	cases := []struct {
 		m    uint64
-		want [][32]byte
+		want []Hash
 	}{
-		{3, [][32]byte{d[2], d[3], a, i}}, // PROOF(3, D[7]) = [c, d, g, l]
-		{4, [][32]byte{i}},                // PROOF(4, D[7]) = [l]
-		{6, [][32]byte{c, j, g}},          // PROOF(6, D[7]) = [i, j, k]
+		{3, []Hash{d[2], d[3], a, i}}, // PROOF(3, D[7]) = [c, d, g, l]
+		{4, []Hash{i}},                // PROOF(4, D[7]) = [l]
+		{6, []Hash{c, j, g}},          // PROOF(6, D[7]) = [i, j, k]
 	}
 	for _, tc := range cases {
 		p, err := ProveConsistency(d, tc.m)
@@ -49,7 +49,7 @@ func TestConsistencyRFC6962Example(t *testing.T) {
 			t.Fatalf("m=%d: path %d hashes, want %d", tc.m, len(p.Path), len(tc.want))
 		}
 		for k := range p.Path {
-			if p.Path[k] != tc.want[k] {
+			if !Equal(p.Path[k], tc.want[k]) {
 				t.Fatalf("m=%d: path[%d] differs from RFC 6962 §2.1.3", tc.m, k)
 			}
 		}
@@ -64,7 +64,7 @@ func TestConsistencyRejectsTampering(t *testing.T) {
 		for m := 1; m < n; m++ {
 			oldRoot := Root(leaves[:m])
 			p, _ := ProveConsistency(leaves[:n], uint64(m))
-			reject := func(what string, o, nr [32]byte, q ConsistencyProof) {
+			reject := func(what string, o, nr Hash, q ConsistencyProof) {
 				t.Helper()
 				if VerifyConsistency(o, nr, q) == nil {
 					t.Fatalf("m=%d n=%d: accepted %s", m, n, what)
@@ -85,10 +85,10 @@ func TestConsistencyRejectsTampering(t *testing.T) {
 			q.Path = nil
 			reject("an empty path", oldRoot, newRoot, q)
 
-			wrong := oldRoot
+			wrong := append(Hash(nil), oldRoot...)
 			wrong[31] ^= 1
 			reject("a wrong old root", wrong, newRoot, p)
-			wrong = newRoot
+			wrong = append(Hash(nil), newRoot...)
 			wrong[31] ^= 1
 			reject("a wrong new root", oldRoot, wrong, p)
 
@@ -116,7 +116,7 @@ func TestConsistencyDetectsRewrittenHistory(t *testing.T) {
 	for m := 1; m < n; m++ {
 		oldRoot := Root(honest[:m])
 		for victim := 0; victim < m; victim++ {
-			forged := append([][32]byte(nil), honest...)
+			forged := append([]Hash(nil), honest...)
 			forged[victim] = HashLeaf([]byte("rewritten"))
 			p, _ := ProveConsistency(forged, uint64(m))
 			if VerifyConsistency(oldRoot, Root(forged), p) == nil {
@@ -138,16 +138,16 @@ func TestConsistencyEdgeCases(t *testing.T) {
 	if err := VerifyConsistency(r, r, ConsistencyProof{OldSize: 5, NewSize: 5}); err != nil {
 		t.Fatalf("equal trees: %v", err)
 	}
-	if VerifyConsistency(r, r, ConsistencyProof{OldSize: 5, NewSize: 5, Path: [][32]byte{r}}) == nil {
+	if VerifyConsistency(r, r, ConsistencyProof{OldSize: 5, NewSize: 5, Path: []Hash{r}}) == nil {
 		t.Fatal("equal sizes with a non-empty path accepted")
 	}
 	if VerifyConsistency(Root(leaves[:4]), r, ConsistencyProof{OldSize: 4, NewSize: 4}) == nil {
 		t.Fatal("equal sizes with different roots accepted")
 	}
-	if VerifyConsistency(r, r, ConsistencyProof{OldSize: 6, NewSize: 5, Path: [][32]byte{r}}) == nil {
+	if VerifyConsistency(r, r, ConsistencyProof{OldSize: 6, NewSize: 5, Path: []Hash{r}}) == nil {
 		t.Fatal("old size > new size accepted")
 	}
-	huge := ConsistencyProof{OldSize: 1<<63 + 1, NewSize: ^uint64(0), Path: [][32]byte{r}}
+	huge := ConsistencyProof{OldSize: 1<<63 + 1, NewSize: ^uint64(0), Path: []Hash{r}}
 	if VerifyConsistency(r, r, huge) == nil {
 		t.Fatal("wrong-length proof for huge sizes accepted")
 	}
@@ -155,7 +155,10 @@ func TestConsistencyEdgeCases(t *testing.T) {
 
 func cloneProof(p ConsistencyProof) ConsistencyProof {
 	q := p
-	q.Path = append([][32]byte(nil), p.Path...)
+	q.Path = make([]Hash, len(p.Path))
+	for i, h := range p.Path {
+		q.Path[i] = append(Hash(nil), h...) // deep: tests flip bits in place
+	}
 	return q
 }
 
@@ -200,8 +203,8 @@ func FuzzConsistency(f *testing.F) {
 	})
 }
 
-func makeLeavesSeeded(n int, seed []byte) [][32]byte {
-	out := make([][32]byte, n)
+func makeLeavesSeeded(n int, seed []byte) []Hash {
+	out := make([]Hash, n)
 	for i := range out {
 		out[i] = HashLeaf(append(binary.BigEndian.AppendUint32(nil, uint32(i)), seed...))
 	}
@@ -213,7 +216,7 @@ func sameProof(a, b ConsistencyProof) bool {
 		return false
 	}
 	for i := range a.Path {
-		if a.Path[i] != b.Path[i] {
+		if !Equal(a.Path[i], b.Path[i]) {
 			return false
 		}
 	}
@@ -228,12 +231,12 @@ func FuzzVerifyConsistencyAdversarial(f *testing.F) {
 	f.Add(uint64(1<<63+1), ^uint64(0), []byte{9}, uint8(70))
 	f.Add(uint64(0), uint64(0), []byte{}, uint8(0))
 	f.Fuzz(func(t *testing.T, m, n uint64, seed []byte, pathLen uint8) {
-		var oldRoot, newRoot [32]byte
-		copy(oldRoot[:], seed)
+		oldRoot, newRoot := make(Hash, 32), make(Hash, 32)
+		copy(oldRoot, seed)
 		for i := range newRoot {
 			newRoot[i] = oldRoot[i] ^ 0xff
 		}
-		p := ConsistencyProof{OldSize: m, NewSize: n, Path: make([][32]byte, int(pathLen))}
+		p := ConsistencyProof{OldSize: m, NewSize: n, Path: make([]Hash, int(pathLen))}
 		for i := range p.Path {
 			p.Path[i] = HashLeaf(append([]byte{byte(i)}, seed...))
 		}

@@ -30,6 +30,9 @@ func TestWitnessHeadDigestSHA256Only(t *testing.T) {
 		"legacy blake3 head":        {Size: 9, Root: root},
 		"v2 head relabelled blake3": {V: logepoch.HeadV2, Epoch: 4, Alg: logepoch.AlgBLAKE3, Size: 9, Root: root},
 		"v2 head for epoch 3":       {V: logepoch.HeadV2, Epoch: 3, Alg: logepoch.AlgSHA256, Size: 9, Root: root},
+		// The CNSA 2.0 (sha-384) profile is not anchored until a decision
+		// on how (docs/crypto/CNSA2.md "Rekor"): refused, never downgraded.
+		"v2 sha-384 head": {V: logepoch.HeadV2, Epoch: 4, Alg: logepoch.AlgSHA384, Size: 9, Root: strings.Repeat("ab", 48)},
 	} {
 		if _, err := rekor.WitnessHeadDigest(h); !errors.Is(err, rekor.ErrNotSHA256Head) {
 			t.Errorf("%s: %v", name, err)

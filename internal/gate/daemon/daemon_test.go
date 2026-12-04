@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"io"
 	"net"
 	"net/http"
@@ -285,7 +286,7 @@ func (e *env) feedKinds() []string {
 
 func (e *env) verifier() *gateenforce.Verifier {
 	e.t.Helper()
-	wv, err := witnessproof.New([]ed25519.PublicKey{e.witness.PublicKey()})
+	wv, err := witnessproof.New(logepoch.EdPins([]ed25519.PublicKey{e.witness.PublicKey()}))
 	if err != nil {
 		e.t.Fatal(err)
 	}
@@ -327,7 +328,7 @@ func TestEndToEndCommitWait(t *testing.T) {
 		t.Fatal("replayed token accepted")
 	}
 	// The same proof against a different pinned witness key fails.
-	if err := witnessproof.Verify(*tok.Witnessed, d.ActionHash, []ed25519.PublicKey{signer(99).PublicKey()}); err == nil {
+	if err := witnessproof.Verify(*tok.Witnessed, d.ActionHash, logepoch.EdPins([]ed25519.PublicKey{signer(99).PublicKey()})); err == nil {
 		t.Fatal("proof verified against an unpinned witness key")
 	}
 	// The same request again: one approval/envelope check, one token (C20).

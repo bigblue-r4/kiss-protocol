@@ -26,9 +26,14 @@ type WitnessHead struct {
 	Alg       string `json:"alg,omitempty"`
 	SigAlg    string `json:"sig_alg,omitempty"` // "ed25519" in a v2 head
 	Size      uint64 `json:"size"`
-	Root      string `json:"root"`       // hex Merkle root (BLAKE3 legacy, SHA-256 from Epoch 4)
+	Root      string `json:"root"`       // hex Merkle root (BLAKE3 legacy, SHA-256 or SHA-384 from Epoch 4)
 	Sig       string `json:"sig"`        // hex ed25519 over the head's signed input
 	SignerKey string `json:"signer_key"` // hex; must be a pinned witness key
+	// The ML-DSA-87 half of a v2 head's signature (both are required from
+	// Epoch 4): algorithm, signature and key, hex.
+	PQSigAlg    string `json:"pq_sig_alg,omitempty"`
+	PQSig       string `json:"pq_sig,omitempty"`
+	PQSignerKey string `json:"pq_signer_key,omitempty"`
 }
 
 // Witnessed is the commit-wait evidence: the gate's own gate_request record,

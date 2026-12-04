@@ -9,7 +9,7 @@ func TestHashLeafDeterministic(t *testing.T) {
 	data := []byte("hello")
 	h1 := HashLeaf(data)
 	h2 := HashLeaf(data)
-	if h1 != h2 {
+	if !Equal(h1, h2) {
 		t.Fatal("HashLeaf is not deterministic")
 	}
 }
@@ -21,23 +21,22 @@ func TestHashLeafDomain(t *testing.T) {
 
 	// Construct a node hash from two identical leaves.
 	node := HashNode(leaf, leaf)
-	if leaf == node {
+	if Equal(leaf, node) {
 		t.Fatal("leaf and node hash of same data must differ")
 	}
 }
 
 func TestRootSingleLeaf(t *testing.T) {
 	h := HashLeaf([]byte("a"))
-	r := Root([][32]byte{h})
-	if r != h {
+	r := Root([]Hash{h})
+	if !Equal(r, h) {
 		t.Fatal("root of single leaf must equal the leaf hash")
 	}
 }
 
 func TestRootEmpty(t *testing.T) {
 	r := Root(nil)
-	var zero [32]byte
-	if r != zero {
+	if !Equal(r, make(Hash, 32)) {
 		t.Fatal("root of empty tree must be zero")
 	}
 }
@@ -46,8 +45,8 @@ func TestRootTwoLeaves(t *testing.T) {
 	a := HashLeaf([]byte("a"))
 	b := HashLeaf([]byte("b"))
 	want := HashNode(a, b)
-	got := Root([][32]byte{a, b})
-	if got != want {
+	got := Root([]Hash{a, b})
+	if !Equal(got, want) {
 		t.Fatalf("two-leaf root mismatch:\n got %s\nwant %s", hex.EncodeToString(got[:]), hex.EncodeToString(want[:]))
 	}
 }
@@ -58,8 +57,8 @@ func TestRootThreeLeaves(t *testing.T) {
 	b := HashLeaf([]byte("b"))
 	c := HashLeaf([]byte("c"))
 	want := HashNode(HashNode(a, b), c)
-	got := Root([][32]byte{a, b, c})
-	if got != want {
+	got := Root([]Hash{a, b, c})
+	if !Equal(got, want) {
 		t.Fatalf("three-leaf root mismatch:\n got %s\nwant %s", hex.EncodeToString(got[:]), hex.EncodeToString(want[:]))
 	}
 }
@@ -70,14 +69,14 @@ func TestRootFourLeaves(t *testing.T) {
 	c := HashLeaf([]byte("c"))
 	d := HashLeaf([]byte("d"))
 	want := HashNode(HashNode(a, b), HashNode(c, d))
-	got := Root([][32]byte{a, b, c, d})
-	if got != want {
+	got := Root([]Hash{a, b, c, d})
+	if !Equal(got, want) {
 		t.Fatalf("four-leaf root mismatch:\n got %s\nwant %s", hex.EncodeToString(got[:]), hex.EncodeToString(want[:]))
 	}
 }
 
 func TestRootChangesOnTamper(t *testing.T) {
-	leaves := make([][32]byte, 5)
+	leaves := make([]Hash, 5)
 	for i := range leaves {
 		leaves[i] = HashLeaf([]byte{byte(i)})
 	}
@@ -87,7 +86,7 @@ func TestRootChangesOnTamper(t *testing.T) {
 	leaves[2][0] ^= 0xff
 	r2 := Root(leaves)
 
-	if r1 == r2 {
+	if Equal(r1, r2) {
 		t.Fatal("root must change when a leaf is tampered")
 	}
 }

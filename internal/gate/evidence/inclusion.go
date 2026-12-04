@@ -19,10 +19,10 @@ import (
 // which is what keeps commit-wait fast on a large log.
 type levels struct {
 	alg merkle.Alg
-	l   [][][32]byte
+	l   [][]merkle.Hash
 }
 
-func (lv *levels) push(h [32]byte) {
+func (lv *levels) push(h merkle.Hash) {
 	if len(lv.l) == 0 {
 		lv.l = append(lv.l, nil)
 	}
@@ -37,7 +37,7 @@ func (lv *levels) push(h [32]byte) {
 }
 
 // mth is the RFC 6962 hash of leaves [lo, lo+n), n >= 1.
-func (lv *levels) mth(lo, n uint64) [32]byte {
+func (lv *levels) mth(lo, n uint64) merkle.Hash {
 	if n&(n-1) == 0 && lo%n == 0 {
 		k := bits.TrailingZeros64(n)
 		return lv.l[k][lo/n]
@@ -48,7 +48,7 @@ func (lv *levels) mth(lo, n uint64) [32]byte {
 
 // path is the RFC 6962 audit path for leaf m within leaves [lo, lo+n),
 // leaf-to-root, the order merkle.Verify and witnessproof expect.
-func (lv *levels) path(m, lo, n uint64) [][32]byte {
+func (lv *levels) path(m, lo, n uint64) []merkle.Hash {
 	if n <= 1 {
 		return nil
 	}
@@ -139,7 +139,8 @@ func (v *View) Inclusion(actionHash string) (proto.Witnessed, error) {
 	}
 	return proto.Witnessed{
 		Head: proto.WitnessHead{V: v.head.V, Epoch: v.head.Epoch, Alg: v.head.Alg, SigAlg: v.head.SigAlg,
-			Size: v.head.Size, Root: v.head.Root, Sig: v.head.Signature, SignerKey: v.head.SignerKey},
+			Size: v.head.Size, Root: v.head.Root, Sig: v.head.Signature, SignerKey: v.head.SignerKey,
+			PQSigAlg: v.head.PQSigAlg, PQSig: v.head.PQSignature, PQSignerKey: v.head.PQSignerKey},
 		LeafIndex: r.index,
 		Entry:     string(r.entry),
 		Proof:     hp,

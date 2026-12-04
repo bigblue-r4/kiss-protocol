@@ -22,15 +22,15 @@ import (
 func cmdVerifyLeaves(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("verify-leaves", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	leavesPath := fs.String("leaves", "", "leaf feed file (consecutive 32-byte leaf hashes)")
+	leavesPath := fs.String("leaves", "", "leaf feed file (consecutive leaf hashes: 32 bytes, 48 for sha-384)")
 	size := fs.Uint64("size", 0, "tree size from the signed head")
 	rootHex := fs.String("root", "", "hex Merkle root from the signed head")
-	algName := fs.String("alg", "", `the head's tree algorithm: "sha-256" (Epoch 4 on) or "blake3"; empty: legacy blake3`)
+	algName := fs.String("alg", "", `the head's tree algorithm: "sha-256" or "sha-384" (Epoch 4 on), or "blake3"; empty: legacy blake3`)
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
 	if *leavesPath == "" || *rootHex == "" || fs.NArg() != 0 {
-		fmt.Fprintln(stderr, "usage: witness verify-leaves --leaves FILE --size N --root HEX [--alg sha-256|blake3]")
+		fmt.Fprintln(stderr, "usage: witness verify-leaves --leaves FILE --size N --root HEX [--alg sha-256|sha-384|blake3]")
 		return 2
 	}
 	alg, err := leafAlg(*algName, stderr)
@@ -38,20 +38,18 @@ func cmdVerifyLeaves(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "verify-leaves: %v\n", err)
 		return 2
 	}
-	raw, err := hex.DecodeString(*rootHex)
-	if err != nil || len(raw) != 32 {
-		fmt.Fprintln(stderr, "verify-leaves: --root must be 64 hex characters")
+	root, err := hex.DecodeString(*rootHex)
+	if err != nil || len(root) != alg.Size() {
+		fmt.Fprintf(stderr, "verify-leaves: --root must be %d hex characters for %s\n", 2*alg.Size(), alg)
 		return 2
 	}
-	var root [32]byte
-	copy(root[:], raw)
 	f, err := os.Open(*leavesPath)
 	if err != nil {
 		fmt.Fprintf(stderr, "verify-leaves: %v\n", err)
 		return 2
 	}
 	defer f.Close()
-	leaves, err := mirror.ReadLeaves(f)
+	leaves, err := mirror.ReadLeaves(f, alg)
 	if err != nil {
 		fmt.Fprintf(stderr, "verify-leaves: %v\n", err)
 		return 2
@@ -72,7 +70,7 @@ func cmdVerifyLeaves(args []string, stdout, stderr io.Writer) int {
 // that existed before --alg; it is said on stderr so it is never silent.
 func leafAlg(name string, stderr io.Writer) (merkle.Alg, error) {
 	if name == "" {
-		fmt.Fprintln(stderr, "NOTE  --alg not given: treating the feed as a legacy (epoch ≤3) BLAKE3 tree; pass --alg sha-256 for Epoch 4 and later")
+		fmt.Fprintln(stderr, "NOTE  --alg not given: treating the feed as a legacy (epoch ≤3) BLAKE3 tree; pass --alg sha-256 or sha-384 for Epoch 4 and later")
 		return merkle.BLAKE3, nil
 	}
 	return merkle.ParseAlg(name)

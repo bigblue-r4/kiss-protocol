@@ -1,0 +1,2567 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "crypto/algorithm/ed25519",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "Ed25519",
+          "curve": "Ed25519",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        },
+        "assetType": "algorithm",
+        "oid": "1.3.101.112"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cmd/enforcer/main.go",
+            "line": 236,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "cmd/enforcer/main.go",
+            "line": 239,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "cmd/poc-verify/main.go",
+            "line": 44,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "cmd/poc-verify/main.go",
+            "line": 49,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "cmd/witness/epoch.go",
+            "line": 155,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "cmd/witness/epoch.go",
+            "line": 160,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "cmd/witness/main.go",
+            "line": 445,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "cmd/witness/verifier_flags.go",
+            "line": 22,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "cmd/witness/verifier_flags.go",
+            "line": 58,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "cmd/witness/verifier_flags.go",
+            "line": 61,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 100,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 101,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 106,
+            "additionalContext": "ed25519.Sign"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 111,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 113,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 116,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 136,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 212,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 217,
+            "additionalContext": "ed25519.SeedSize"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 218,
+            "additionalContext": "ed25519.SeedSize"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 220,
+            "additionalContext": "ed25519.NewKeyFromSeed"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 225,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 226,
+            "additionalContext": "ed25519.GenerateKey"
+          },
+          {
+            "location": "internal/accept/set.go",
+            "line": 25,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 29,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 33,
+            "additionalContext": "ed25519.GenerateKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 37,
+            "additionalContext": "ed25519.Sign"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 38,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 38,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 39,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 39,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 47,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 53,
+            "additionalContext": "ed25519.GenerateKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 61,
+            "additionalContext": "ed25519.Sign"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 62,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 62,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 75,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 269,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/daemon/daemon.go",
+            "line": 163,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 97,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 296,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 299,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 517,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 518,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 617,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 621,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 626,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "internal/gate/proto/canonical.go",
+            "line": 58,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/proto/canonical.go",
+            "line": 125,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/proto/canonical.go",
+            "line": 126,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "internal/gate/proto/canonical.go",
+            "line": 130,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "internal/gate/proto/canonical.go",
+            "line": 137,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/proto/canonical.go",
+            "line": 150,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/proto/epoch.go",
+            "line": 99,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/gate/proto/epoch.go",
+            "line": 129,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/proto/epoch.go",
+            "line": 144,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/proto/token.go",
+            "line": 85,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/gate/proto/token.go",
+            "line": 132,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/proto/token.go",
+            "line": 146,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/sim/sim.go",
+            "line": 36,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/gate/sim/sim.go",
+            "line": 38,
+            "additionalContext": "ed25519.NewKeyFromSeed"
+          },
+          {
+            "location": "internal/gate/sim/sim.go",
+            "line": 39,
+            "additionalContext": "ed25519.Sign"
+          },
+          {
+            "location": "internal/gate/sim/sim.go",
+            "line": 40,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/sim/sim.go",
+            "line": 40,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/sim/sim.go",
+            "line": 300,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gate/sim/sim.go",
+            "line": 302,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gossip/heartbeat.go",
+            "line": 27,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "internal/gossip/heartbeat.go",
+            "line": 37,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "internal/gossip/heartbeat.go",
+            "line": 44,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "internal/gossip/heartbeat.go",
+            "line": 274,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/gossip/heartbeat.go",
+            "line": 286,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "internal/gossip/heartbeat.go",
+            "line": 286,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gossip/peer.go",
+            "line": 28,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/gossip/peer.go",
+            "line": 51,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/gossip/peer.go",
+            "line": 56,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 62,
+            "additionalContext": "ed25519.PrivateKeySize"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 63,
+            "additionalContext": "ed25519.PrivateKeySize"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 63,
+            "additionalContext": "ed25519.PrivateKeySize"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 69,
+            "additionalContext": "ed25519.Sign"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 69,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 91,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 91,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 134,
+            "additionalContext": "ed25519.GenerateKey"
+          },
+          {
+            "location": "internal/pilot/testwitness/testwitness.go",
+            "line": 26,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/testwitness/testwitness.go",
+            "line": 42,
+            "additionalContext": "ed25519.GenerateKey"
+          },
+          {
+            "location": "internal/pilot/testwitness/testwitness.go",
+            "line": 51,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/pilot/testwitness/testwitness.go",
+            "line": 56,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/verify/poc.go",
+            "line": 65,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/pilot/verify/poc.go",
+            "line": 67,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/pilot/verify/verify.go",
+            "line": 75,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/pipelock/signingkey.go",
+            "line": 41,
+            "additionalContext": "ed25519.GenerateKey"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 21,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 22,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 40,
+            "additionalContext": "ed25519.NewKeyFromSeed"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 41,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 48,
+            "additionalContext": "ed25519.Sign"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 52,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 64,
+            "additionalContext": "ed25519.SeedSize"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 67,
+            "additionalContext": "ed25519.SeedSize"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 75,
+            "additionalContext": "ed25519.SeedSize"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 135,
+            "additionalContext": "ed25519.NewKeyFromSeed"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 136,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 119,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 152,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 170,
+            "additionalContext": "ed25519.SeedSize"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 178,
+            "additionalContext": "ed25519.NewKeyFromSeed"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 189,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/piv.go",
+            "line": 28,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/piv.go",
+            "line": 53,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/piv.go",
+            "line": 84,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/signer/signer.go",
+            "line": 28,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/soul/verify.go",
+            "line": 30,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/soul/verify.go",
+            "line": 69,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/soul/verify.go",
+            "line": 72,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/soul/verify.go",
+            "line": 82,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/soul/verify.go",
+            "line": 170,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/soul/verify.go",
+            "line": 173,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/soul/verify.go",
+            "line": 176,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "internal/soul/verify.go",
+            "line": 181,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "internal/store/export.go",
+            "line": 218,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 131,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 139,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 172,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 846,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 868,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 872,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 882,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 882,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 888,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 924,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 288,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 307,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 317,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 318,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 319,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 321,
+            "additionalContext": "ed25519.Sign"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 347,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 351,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 351,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/gateenforce/gateenforce.go",
+            "line": 75,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/gateenforce/witnessproof/witnessproof.go",
+            "line": 48,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/bundle.go",
+            "line": 61,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 261,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 267,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 275,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 282,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 291,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 298,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 302,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 342,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 208,
+            "additionalContext": "ed25519.PrivateKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 213,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 221,
+            "additionalContext": "ed25519.Sign"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 238,
+            "additionalContext": "ed25519.PrivateKeySize"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 244,
+            "additionalContext": "ed25519.PrivateKeySize"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 281,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 314,
+            "additionalContext": "ed25519.PublicKeySize"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 324,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 327,
+            "additionalContext": "ed25519.Verify"
+          },
+          {
+            "location": "pkg/pocverify/verify.go",
+            "line": 97,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/pocverify/verify.go",
+            "line": 283,
+            "additionalContext": "ed25519.PublicKey"
+          },
+          {
+            "location": "pkg/pocverify/verify.go",
+            "line": 292,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "pkg/pocverify/verify.go",
+            "line": 293,
+            "additionalContext": "ed25519.SignatureSize"
+          },
+          {
+            "location": "pkg/pocverify/verify.go",
+            "line": 306,
+            "additionalContext": "ed25519.Verify"
+          }
+        ]
+      },
+      "name": "Ed25519",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "witness tree-head signatures (all epochs), operator approvals and transition records, soul signatures, gate tokens, harborlight-log checkpoints, PoC token verification"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "yes"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "ML-DSA-87; from Epoch 4 every tree head and transition record also carries ML-DSA-87 and both are required (hybrid)"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "164"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ml-dsa-87",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "ML-DSA-87",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.3.19"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cmd/poc-verify/main.go",
+            "line": 32,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "cmd/witness/epoch.go",
+            "line": 143,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "cmd/witness/verifier_flags.go",
+            "line": 23,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 48,
+            "additionalContext": "mldsa.PrivateKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 54,
+            "additionalContext": "mldsa.GenerateKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 54,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 64,
+            "additionalContext": "mldsa.Options"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 66,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/epochsim/epochsim.go",
+            "line": 75,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 98,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 523,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 34,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 39,
+            "additionalContext": "mldsa.PrivateKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 44,
+            "additionalContext": "mldsa.Options"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 48,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 58,
+            "additionalContext": "mldsa.PrivateKeySize"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 62,
+            "additionalContext": "mldsa.NewPrivateKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 62,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 87,
+            "additionalContext": "mldsa.PrivateKeySize"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 88,
+            "additionalContext": "mldsa.PrivateKeySize"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 90,
+            "additionalContext": "mldsa.NewPrivateKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 90,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 98,
+            "additionalContext": "mldsa.PrivateKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 99,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 127,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 131,
+            "additionalContext": "mldsa.PrivateKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 136,
+            "additionalContext": "mldsa.PrivateKeySize"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 137,
+            "additionalContext": "mldsa.PrivateKeySize"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 139,
+            "additionalContext": "mldsa.NewPrivateKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 139,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 153,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 171,
+            "additionalContext": "mldsa.PrivateKeySize"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 179,
+            "additionalContext": "mldsa.NewPrivateKey"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 179,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 852,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 859,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 907,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 907,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/gateenforce/witnessproof/witnessproof.go",
+            "line": 49,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/bundle.go",
+            "line": 62,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 262,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 276,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 282,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 351,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/logepoch.go",
+            "line": 351,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 26,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 27,
+            "additionalContext": "mldsa.MLDSA87PublicKeySize"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 28,
+            "additionalContext": "mldsa.MLDSA87PublicKeySize"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 30,
+            "additionalContext": "mldsa.NewPublicKey"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 30,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 34,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 44,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 58,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 60,
+            "additionalContext": "mldsa.MLDSA87SignatureSize"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 63,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 66,
+            "additionalContext": "mldsa.Verify"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 66,
+            "additionalContext": "mldsa.Options"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 74,
+            "additionalContext": "mldsa.PrivateKey"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 75,
+            "additionalContext": "mldsa.MLDSA87"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 78,
+            "additionalContext": "mldsa.Options"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 88,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 209,
+            "additionalContext": "mldsa.PrivateKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 282,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 312,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 384,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 398,
+            "additionalContext": "mldsa.PublicKey"
+          },
+          {
+            "location": "pkg/logepoch/transition.go",
+            "line": 401,
+            "additionalContext": "mldsa.PublicKey"
+          }
+        ]
+      },
+      "name": "ML-DSA-87",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "post-quantum half of Epoch 4 tree-head and transition-record signatures (FIPS 204), via filippo.io/mldsa v1.0.0"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "no"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "is the CNSA 2.0 signature"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "67"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "hash",
+          "parameterSetIdentifier": "256",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 2
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.1"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cmd/poc-verify/main.go",
+            "line": 227,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "cmd/witness-pd/main.go",
+            "line": 429,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/death/chain.go",
+            "line": 37,
+            "additionalContext": "sha256.Size"
+          },
+          {
+            "location": "internal/death/death.go",
+            "line": 148,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/encrypt/encrypt.go",
+            "line": 24,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/gate/policy/policy.go",
+            "line": 577,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/gate/proto/action.go",
+            "line": 76,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/genesis/genesis.go",
+            "line": 255,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/hashutil/digest.go",
+            "line": 12,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/keymaterial/file_unix.go",
+            "line": 114,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/merkle/alg.go",
+            "line": 122,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/merkle/alg.go",
+            "line": 143,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/mirror/s3.go",
+            "line": 257,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 150,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/pilot/cfadapter/cfadapter.go",
+            "line": 153,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/cfadapter/cfadapter.go",
+            "line": 180,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/cfadapter/cfadapter.go",
+            "line": 187,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/evlog/evlog.go",
+            "line": 220,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/evlog/evlog.go",
+            "line": 288,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/evlog/evlog.go",
+            "line": 328,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 83,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 107,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 168,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 320,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 426,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 427,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 458,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 464,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 472,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekortest/rekortest.go",
+            "line": 188,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/verify/verify.go",
+            "line": 316,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "internal/pilot/verify/verify.go",
+            "line": 595,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 949,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "pkg/checkpoint/checkpoint.go",
+            "line": 220,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "pkg/logepoch/rfc6962.go",
+            "line": 22,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "pkg/pocverify/verify.go",
+            "line": 322,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "pkg/tlog/tlog.go",
+            "line": 25,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "pkg/tlog/tlog.go",
+            "line": 29,
+            "additionalContext": "sha256.New"
+          },
+          {
+            "location": "pkg/tlog/tlog.go",
+            "line": 43,
+            "additionalContext": "sha256.Sum256"
+          }
+        ]
+      },
+      "name": "SHA-256",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "Epoch 4 evidence tree (default profile), C2SP checkpoints (pkg/tlog), PoC leaf hashes, action/policy hashes, Rekor anchor digests, HKDF"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "partial"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "SHA-384 (the sha-384 profile for the Witness tree; C2SP checkpoints and the PoC draft fix SHA-256)"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "39"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/sha-384",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "hash",
+          "parameterSetIdentifier": "384",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "digest"
+          ],
+          "classicalSecurityLevel": 192,
+          "nistQuantumSecurityLevel": 4
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.2.2"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/merkle/alg.go",
+            "line": 124,
+            "additionalContext": "sha512.New384"
+          },
+          {
+            "location": "internal/merkle/alg.go",
+            "line": 146,
+            "additionalContext": "sha512.Sum384"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 951,
+            "additionalContext": "sha512.New384"
+          },
+          {
+            "location": "pkg/logepoch/mldsa.go",
+            "line": 92,
+            "additionalContext": "sha512.Sum384"
+          },
+          {
+            "location": "pkg/logepoch/rfc6962.go",
+            "line": 24,
+            "additionalContext": "sha512.New384"
+          }
+        ]
+      },
+      "name": "SHA-384",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "Epoch 4 evidence tree, CNSA 2.0 profile; HMAC-SHA-384 head MAC; ML-DSA key ids"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "no"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "is the CNSA 2.0 hash"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "5"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/blake3",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "hash",
+          "parameterSetIdentifier": "256",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "digest",
+            "tag"
+          ],
+          "classicalSecurityLevel": 128
+        },
+        "assetType": "algorithm"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/merkle/alg.go",
+            "line": 120,
+            "additionalContext": "blake3.New"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 944,
+            "additionalContext": "blake3.New"
+          }
+        ]
+      },
+      "name": "BLAKE3",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "legacy Witness tree (epochs 1–3, and the live log until the SHA-2 switch) and the legacy keyed head MAC"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "partial"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "SHA-384 or SHA-256 from the SHA-2 epoch; kept only to verify legacy epochs"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "2"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/hmac",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "mac",
+          "parameterSetIdentifier": "SHA-256, SHA-384",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "tag"
+          ]
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.2.9"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/mirror/s3.go",
+            "line": 257,
+            "additionalContext": "hmac.New"
+          },
+          {
+            "location": "internal/store/store.go",
+            "line": 953,
+            "additionalContext": "hmac.New"
+          }
+        ]
+      },
+      "name": "HMAC",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "Epoch 4 tree-head MAC under the machine key (HMAC-SHA-256, or HMAC-SHA-384 for the sha-384 profile)"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "partial"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "HMAC-SHA-384 (sha-384 profile)"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "2"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/ecdsa-p256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "signature",
+          "parameterSetIdentifier": "P-256",
+          "curve": "secp256r1",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "keygen",
+            "sign",
+            "verify"
+          ],
+          "classicalSecurityLevel": 128,
+          "nistQuantumSecurityLevel": 0
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.10045.4.3.2"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cmd/harborlight-verify/main.go",
+            "line": 124,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/adversarial/adversarial.go",
+            "line": 70,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/evlog/anchor.go",
+            "line": 25,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/evlog/anchor.go",
+            "line": 123,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 111,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 120,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 121,
+            "additionalContext": "elliptic.P256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 128,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 137,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 138,
+            "additionalContext": "elliptic.P256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 146,
+            "additionalContext": "ecdsa.GenerateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 146,
+            "additionalContext": "elliptic.P256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 163,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 173,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 174,
+            "additionalContext": "ecdsa.SignASN1"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 200,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 293,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 321,
+            "additionalContext": "ecdsa.VerifyASN1"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 366,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 394,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 444,
+            "additionalContext": "ecdsa.VerifyASN1"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 456,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 459,
+            "additionalContext": "ecdsa.SignASN1"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 469,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 473,
+            "additionalContext": "ecdsa.SignASN1"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 524,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 569,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 592,
+            "additionalContext": "ecdsa.VerifyASN1"
+          },
+          {
+            "location": "internal/pilot/rekor/rekortest/rekortest.go",
+            "line": 28,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekortest/rekortest.go",
+            "line": 45,
+            "additionalContext": "ecdsa.GenerateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekortest/rekortest.go",
+            "line": 45,
+            "additionalContext": "elliptic.P256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekortest/rekortest.go",
+            "line": 53,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekortest/rekortest.go",
+            "line": 134,
+            "additionalContext": "ecdsa.VerifyASN1"
+          },
+          {
+            "location": "internal/pilot/verify/verify.go",
+            "line": 68,
+            "additionalContext": "ecdsa.PublicKey"
+          }
+        ]
+      },
+      "name": "ECDSA P-256",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "Rekor anchor key and Rekor checkpoint/SET verification (internal/pilot/rekor); not used for the Witness log"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "yes"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "ML-DSA-87 (needs a transparency log that accepts it); ECDSA P-384 is not CNSA 2.0 either"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "34"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/aes-256-gcm",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "ae",
+          "parameterSetIdentifier": "256",
+          "mode": "gcm",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "encrypt",
+            "decrypt"
+          ],
+          "classicalSecurityLevel": 256,
+          "nistQuantumSecurityLevel": 5
+        },
+        "assetType": "algorithm",
+        "oid": "2.16.840.1.101.3.4.1.46"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/encrypt/encrypt.go",
+            "line": 35,
+            "additionalContext": "aes.NewCipher"
+          },
+          {
+            "location": "internal/encrypt/encrypt.go",
+            "line": 39,
+            "additionalContext": "cipher.NewGCM"
+          },
+          {
+            "location": "internal/encrypt/encrypt.go",
+            "line": 52,
+            "additionalContext": "aes.NewCipher"
+          },
+          {
+            "location": "internal/encrypt/encrypt.go",
+            "line": 56,
+            "additionalContext": "cipher.NewGCM"
+          }
+        ]
+      },
+      "name": "AES-256-GCM",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "Witness log record encryption and genesis encryption under the machine key"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "no"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "is CNSA 2.0 (AES-256)"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "4"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/hkdf-sha256",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "kdf",
+          "parameterSetIdentifier": "SHA-256",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "keyderive"
+          ]
+        },
+        "assetType": "algorithm",
+        "oid": "1.2.840.113549.1.9.16.3.28"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cmd/witness-pd/main.go",
+            "line": 429,
+            "additionalContext": "hkdf.New"
+          },
+          {
+            "location": "internal/encrypt/encrypt.go",
+            "line": 24,
+            "additionalContext": "hkdf.New"
+          },
+          {
+            "location": "internal/keymaterial/file_unix.go",
+            "line": 114,
+            "additionalContext": "hkdf.New"
+          }
+        ]
+      },
+      "name": "HKDF-SHA-256",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "derives the machine key from /etc/machine-id (which is not secret)"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "partial"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "HKDF-SHA-384; the input is the larger problem (machine-id is not a secret)"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "3"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/os-csprng",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "drbg",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "generate"
+          ]
+        },
+        "assetType": "algorithm"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "cmd/gate/main.go",
+            "line": 366,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "cmd/harborlight-log/demoinit.go",
+            "line": 45,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "cmd/harborlight-log/demoinit.go",
+            "line": 50,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "cmd/harborlight-log/demoinit.go",
+            "line": 64,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 76,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/accept/request.go",
+            "line": 226,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/encrypt/encrypt.go",
+            "line": 44,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/fsutil/atomic.go",
+            "line": 31,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/gate/daemon/daemon.go",
+            "line": 511,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/gossip/heartbeat.go",
+            "line": 208,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/keymaterial/file_unix.go",
+            "line": 38,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/pd/evidence/evidence.go",
+            "line": 322,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 134,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/pd/export/export.go",
+            "line": 174,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 146,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 174,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 459,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 473,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/pilot/rekor/rekortest/rekortest.go",
+            "line": 45,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/pipelock/signingkey.go",
+            "line": 41,
+            "additionalContext": "rand.Reader"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 76,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 59,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 172,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 175,
+            "additionalContext": "rand.Read"
+          },
+          {
+            "location": "internal/signer/piv.go",
+            "line": 76,
+            "additionalContext": "rand.Reader"
+          }
+        ]
+      },
+      "name": "OS CSPRNG (crypto/rand, getrandom(2))",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "every key generation, nonce and token id"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "n/a"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "n/a"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "25"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/algorithm/constant-time",
+      "cryptoProperties": {
+        "algorithmProperties": {
+          "primitive": "other",
+          "executionEnvironment": "software-plain-ram",
+          "certificationLevel": [
+            "none"
+          ],
+          "cryptoFunctions": [
+            "other"
+          ]
+        },
+        "assetType": "algorithm"
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/pilot/cfadapter/cfadapter.go",
+            "line": 136,
+            "additionalContext": "subtle.ConstantTimeCompare"
+          }
+        ]
+      },
+      "name": "constant-time comparison",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "MAC and token comparisons"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "n/a"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "n/a"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "1"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/protocol/tls",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.2, 1.3"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/mirror/static.go",
+            "line": 83,
+            "additionalContext": "tls.Config"
+          },
+          {
+            "location": "internal/mirror/static.go",
+            "line": 83,
+            "additionalContext": "tls.VersionTLS12"
+          },
+          {
+            "location": "internal/pilot/evlog/anchor.go",
+            "line": 124,
+            "additionalContext": "x509.MarshalPKIXPublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 116,
+            "additionalContext": "x509.ParsePKIXPublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 133,
+            "additionalContext": "x509.ParsePKCS8PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 150,
+            "additionalContext": "x509.MarshalPKCS8PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 154,
+            "additionalContext": "x509.MarshalPKIXPublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 164,
+            "additionalContext": "x509.MarshalPKIXPublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 178,
+            "additionalContext": "x509.MarshalPKIXPublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 422,
+            "additionalContext": "x509.MarshalPKIXPublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 463,
+            "additionalContext": "x509.MarshalPKIXPublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 528,
+            "additionalContext": "x509.MarshalPKIXPublicKey"
+          }
+        ]
+      },
+      "name": "TLS 1.2/1.3 (Go crypto/tls defaults)",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "mirror S3/static backends (client), Rekor client, harborlight-cf-adapter (optional server). Go 1.26 defaults offer X25519MLKEM768, SecP256r1MLKEM768 and SecP384r1MLKEM1024 first"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "partial"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "SecP384r1MLKEM1024 first (ML-KEM-1024) and ML-DSA certificates; today hybrid ML-KEM-768 is negotiated with peers that support it"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "12"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/key/witness-ed25519",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ed25519",
+          "size": 256,
+          "format": "raw seed (signing.key, dev-signing.key) or YubiKey PIV slot 9a"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/signer/dev.go",
+            "line": 12,
+            "additionalContext": "defines devKeyFilename"
+          },
+          {
+            "location": "internal/signer/dev.go",
+            "line": 116,
+            "additionalContext": "defines softwareKeyFilename"
+          }
+        ]
+      },
+      "name": "Witness tree-head key (Ed25519)",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "signs every tree head"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "yes"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "paired with the ML-DSA-87 key from Epoch 4"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "2"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/key/witness-ml-dsa-87",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ml-dsa-87",
+          "size": 256,
+          "format": "32-byte FIPS 204 seed (signing.mldsa87.seed)"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 23,
+            "additionalContext": "defines MLDSA87SeedFilename"
+          }
+        ]
+      },
+      "name": "Witness tree-head key (ML-DSA-87)",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "second signature on every Epoch 4 head; generated by witness init from the OS CSPRNG"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "no"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "is CNSA 2.0"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "1"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/key/operator",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ed25519",
+          "size": 256,
+          "format": "raw seeds (operator.ed25519.seed, operator.mldsa87.seed); kept off the witness host"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 144,
+            "additionalContext": "defines OperatorEd25519Seed"
+          },
+          {
+            "location": "internal/signer/mldsa.go",
+            "line": 146,
+            "additionalContext": "defines OperatorMLDSA87Seed"
+          }
+        ]
+      },
+      "name": "Operator keys (Ed25519; from Epoch 4 Ed25519 + ML-DSA-87)",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "drift approvals, soul signatures, epoch transition records; rotated to a hybrid key set at Epoch 4"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "yes (until the rotation)"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "the rotated set's ML-DSA-87 half"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "2"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/key/machine",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "secret-key",
+          "algorithmRef": "crypto/algorithm/aes-256-gcm",
+          "size": 256,
+          "format": "derived in memory by HKDF-SHA-256 from /etc/machine-id"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/encrypt/encrypt.go",
+            "line": 23,
+            "additionalContext": "defines DeriveKey"
+          }
+        ]
+      },
+      "name": "Machine log key (AES-256, also the head MAC key)",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "encrypts records; MACs heads"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "partial (derived from a non-secret input)"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "AES-256 is CNSA 2.0; the derivation input should be a real secret"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "1"
+        }
+      ],
+      "type": "cryptographic-asset"
+    },
+    {
+      "bom-ref": "crypto/key/rekor-anchor",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "algorithmRef": "crypto/algorithm/ecdsa-p256",
+          "size": 256,
+          "format": "PEM (PKCS#8)"
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 145,
+            "additionalContext": "defines GenerateKey"
+          }
+        ]
+      },
+      "name": "Rekor anchor key (ECDSA P-256)",
+      "properties": [
+        {
+          "name": "kiss:purpose",
+          "value": "signs Rekor hashedrekord entries for head anchors (pilot)"
+        },
+        {
+          "name": "kiss:quantum-vulnerable",
+          "value": "yes"
+        },
+        {
+          "name": "kiss:cnsa2",
+          "value": "ML-DSA-87 when a transparency log accepts it"
+        },
+        {
+          "name": "kiss:occurrences",
+          "value": "1"
+        }
+      ],
+      "type": "cryptographic-asset"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "crypto/algorithm/ed25519",
+        "crypto/algorithm/ml-dsa-87",
+        "crypto/algorithm/sha-256",
+        "crypto/algorithm/sha-384",
+        "crypto/algorithm/blake3",
+        "crypto/algorithm/hmac",
+        "crypto/algorithm/ecdsa-p256",
+        "crypto/algorithm/aes-256-gcm",
+        "crypto/algorithm/hkdf-sha256",
+        "crypto/algorithm/os-csprng",
+        "crypto/algorithm/constant-time",
+        "crypto/protocol/tls",
+        "crypto/key/witness-ed25519",
+        "crypto/key/witness-ml-dsa-87",
+        "crypto/key/operator",
+        "crypto/key/machine",
+        "crypto/key/rekor-anchor"
+      ],
+      "ref": "kiss-protocol"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "kiss-protocol",
+      "name": "kiss-protocol (Harborlight Witness)",
+      "type": "application"
+    },
+    "tools": {
+      "components": [
+        {
+          "name": "kiss-protocol tools/cbom",
+          "type": "application"
+        }
+      ]
+    }
+  },
+  "serialNumber": "urn:uuid:d316bb31-7388-5082-b1ad-2e3518c32905",
+  "specVersion": "1.6",
+  "version": 1
+}

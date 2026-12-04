@@ -7,24 +7,24 @@ import "errors"
 // A verifier that holds only the two roots and this proof can detect a
 // rewritten or truncated history without holding any leaves.
 type ConsistencyProof struct {
-	OldSize uint64     `json:"old_size"`
-	NewSize uint64     `json:"new_size"`
-	Path    [][32]byte `json:"path"`
+	OldSize uint64 `json:"old_size"`
+	NewSize uint64 `json:"new_size"`
+	Path    []Hash `json:"path"`
 }
 
 // ProveConsistency is BLAKE3.ProveConsistency (legacy, epochs ≤3).
-func ProveConsistency(leaves [][32]byte, oldSize uint64) (ConsistencyProof, error) {
+func ProveConsistency(leaves []Hash, oldSize uint64) (ConsistencyProof, error) {
 	return BLAKE3.ProveConsistency(leaves, oldSize)
 }
 
 // VerifyConsistency is BLAKE3.VerifyConsistency (legacy, epochs ≤3).
-func VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof) error {
+func VerifyConsistency(oldRoot, newRoot Hash, proof ConsistencyProof) error {
 	return BLAKE3.VerifyConsistency(oldRoot, newRoot, proof)
 }
 
 // ProveConsistency generates a consistency proof from the first oldSize leaves
 // to all of leaves. oldSize must satisfy 0 < oldSize <= len(leaves).
-func (a Alg) ProveConsistency(leaves [][32]byte, oldSize uint64) (ConsistencyProof, error) {
+func (a Alg) ProveConsistency(leaves []Hash, oldSize uint64) (ConsistencyProof, error) {
 	n := uint64(len(leaves))
 	if oldSize == 0 || oldSize > n {
 		return ConsistencyProof{}, errors.New("merkle: consistency old size out of range")
@@ -39,13 +39,13 @@ func (a Alg) ProveConsistency(leaves [][32]byte, oldSize uint64) (ConsistencyPro
 // subproof is SUBPROOF(m, D[n], b) from RFC 6962 §2.1.2. complete is true
 // while the subtree being descended is exactly the old tree's left edge, so
 // its hash is known to the verifier and is omitted.
-func (a Alg) subproof(m uint64, leaves [][32]byte, complete bool) [][32]byte {
+func (a Alg) subproof(m uint64, leaves []Hash, complete bool) []Hash {
 	n := uint64(len(leaves))
 	if m == n {
 		if complete {
 			return nil
 		}
-		return [][32]byte{a.subtreeRoot(leaves)}
+		return []Hash{a.subtreeRoot(leaves)}
 	}
 	k := splitPoint(n)
 	if m <= k {
@@ -56,7 +56,7 @@ func (a Alg) subproof(m uint64, leaves [][32]byte, complete bool) [][32]byte {
 
 // VerifyConsistency checks that oldRoot (tree size proof.OldSize) is a prefix
 // of newRoot (tree size proof.NewSize). It never panics on untrusted input.
-func (a Alg) VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof) error {
+func (a Alg) VerifyConsistency(oldRoot, newRoot Hash, proof ConsistencyProof) error {
 	m, n, path := proof.OldSize, proof.NewSize, proof.Path
 	switch {
 	case m == 0:
@@ -67,7 +67,7 @@ func (a Alg) VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof
 		if len(path) != 0 {
 			return errors.New("merkle: consistency proof for equal sizes must be empty")
 		}
-		if oldRoot != newRoot {
+		if !a.checkLen(oldRoot) || !Equal(oldRoot, newRoot) {
 			return errors.New("merkle: equal sizes but different roots")
 		}
 		return nil
@@ -78,10 +78,13 @@ func (a Alg) VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof
 	if want := consistencyPathLen(m, n); len(path) != want {
 		return errors.New("merkle: invalid consistency proof length")
 	}
+	if !a.checkLen(oldRoot, newRoot) || !a.checkLen(path...) {
+		return errors.New("merkle: consistency hash of the wrong length for " + a.String())
+	}
 
 	// RFC 9162 §2.1.4.2.
 	if m&(m-1) == 0 { // m is an exact power of 2
-		path = append([][32]byte{oldRoot}, path...)
+		path = append([]Hash{oldRoot}, path...)
 	}
 	fn, sn := m-1, n-1
 	for fn&1 == 1 {
@@ -109,10 +112,10 @@ func (a Alg) VerifyConsistency(oldRoot, newRoot [32]byte, proof ConsistencyProof
 	if sn != 0 {
 		return errors.New("merkle: consistency proof too short")
 	}
-	if fr != oldRoot {
+	if !Equal(fr, oldRoot) {
 		return errors.New("merkle: consistency proof does not match old root")
 	}
-	if sr != newRoot {
+	if !Equal(sr, newRoot) {
 		return errors.New("merkle: consistency proof does not match new root")
 	}
 	return nil

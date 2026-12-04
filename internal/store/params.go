@@ -43,7 +43,8 @@ func NewParams(epoch uint64, alg string) (Params, error) {
 }
 
 // Check enforces the epoch rules: legacy (v1) logs are BLAKE3 and epoch ≤3;
-// a numbered log from Epoch 4 is SHA-256 (logepoch.CheckEpochAlg).
+// a numbered log from Epoch 4 is SHA-256 or SHA-384, the profile chosen at
+// init (logepoch.CheckEpochAlg).
 func (p Params) Check() error {
 	if p.legacy() {
 		if p.Alg != merkle.BLAKE3 {
@@ -101,4 +102,4 @@ func DirParams(dir string) (p Params, ok bool, err error) {
 }
 
 // LeafHash returns the Merkle leaf hash of e for a log with these parameters.
-func (p Params) LeafHash(e Entry) [32]byte { return leafHash(p.Alg, e) }
+func (p Params) LeafHash(e Entry) merkle.Hash { return leafHash(p.Alg, e) }

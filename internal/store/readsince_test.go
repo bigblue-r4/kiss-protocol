@@ -5,6 +5,8 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -107,7 +109,7 @@ func TestReadSinceIncrementalMatchesReadAll(t *testing.T) {
 		t.Fatalf("incremental read %d records, ReadAll %d", len(got), len(all))
 	}
 	for i := range all {
-		if LeafHash(all[i]) != LeafHash(got[i]) {
+		if !merkle.Equal(LeafHash(all[i]), LeafHash(got[i])) {
 			t.Fatalf("record %d differs between incremental and full read", i)
 		}
 	}
@@ -232,23 +234,23 @@ func TestReadSinceBesideWriter(t *testing.T) {
 func TestVerifyHeadSignature(t *testing.T) {
 	dir, s := signedStore(t, 3)
 	head, _, _ := readAllSince(t, dir)
-	if err := VerifyHeadSignature(head, pinsOf(s)); err != nil {
+	if err := VerifyHeadSignature(head, logepoch.EdPins(pinsOf(s))); err != nil {
 		t.Fatalf("genuine head refused: %v", err)
 	}
-	if err := VerifyHeadSignature(head, pinsOf(newTestDevSigner(t))); !errors.Is(err, ErrUnexpectedSigner) {
+	if err := VerifyHeadSignature(head, logepoch.EdPins(pinsOf(newTestDevSigner(t)))); !errors.Is(err, ErrUnexpectedSigner) {
 		t.Fatalf("unpinned signer: err = %v", err)
 	}
 	h := head
 	h.Size++
-	if err := VerifyHeadSignature(h, pinsOf(s)); err == nil {
+	if err := VerifyHeadSignature(h, logepoch.EdPins(pinsOf(s))); err == nil {
 		t.Fatal("head with size edited after signing accepted")
 	}
 	h = head
 	h.Signature = ""
-	if err := VerifyHeadSignature(h, pinsOf(s)); !errors.Is(err, ErrHeadNotSigned) {
+	if err := VerifyHeadSignature(h, logepoch.EdPins(pinsOf(s))); !errors.Is(err, ErrHeadNotSigned) {
 		t.Fatalf("unsigned head: err = %v", err)
 	}
-	if err := VerifyHeadSignature(head, nil); err == nil {
+	if err := VerifyHeadSignature(head, logepoch.Pins{}); err == nil {
 		t.Fatal("verified with no pins")
 	}
 }

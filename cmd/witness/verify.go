@@ -32,7 +32,7 @@ func cmdVerify() {
 		fatal("derive key: %v", err)
 	}
 
-	s, err := store.OpenPinned(cfg.PrimaryDir, key, pins)
+	s, err := store.OpenPinnedKeys(cfg.PrimaryDir, key, pins)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "[witness] INTEGRITY FAILURE: %v\n", err)
 		os.Exit(1)

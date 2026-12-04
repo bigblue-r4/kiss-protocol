@@ -4,8 +4,17 @@ import (
 	"testing"
 )
 
-func makeLeaves(n int) [][32]byte {
-	leaves := make([][32]byte, n)
+// zeroHashes returns n 32-byte zero hashes.
+func zeroHashes(n int) []Hash {
+	out := make([]Hash, n)
+	for i := range out {
+		out[i] = make(Hash, 32)
+	}
+	return out
+}
+
+func makeLeaves(n int) []Hash {
+	leaves := make([]Hash, n)
 	for i := range leaves {
 		leaves[i] = HashLeaf([]byte{byte(i)})
 	}
@@ -101,12 +110,12 @@ func TestVerifyRejectsWrongPathLength(t *testing.T) {
 			t.Fatalf("accepted truncated path of length %d", length)
 		}
 	}
-	proof.Path = append(proof.Path, [32]byte{})
+	proof.Path = append(proof.Path, make(Hash, 32))
 	if err := Verify(root, leaves[3], proof); err == nil {
 		t.Fatal("accepted extra sibling")
 	}
 	leaf := HashLeaf([]byte("single"))
-	if err := Verify(leaf, leaf, Proof{Size: 1, Path: make([][32]byte, 1)}); err == nil {
+	if err := Verify(leaf, leaf, Proof{Size: 1, Path: zeroHashes(1)}); err == nil {
 		t.Fatal("accepted a sibling for a single-leaf tree")
 	}
 }
@@ -119,10 +128,10 @@ func TestVerifyHugeSizes(t *testing.T) {
 		for n := size - 1; n > 0; n >>= 1 {
 			depth++
 		}
-		path := make([][32]byte, depth)
+		path := zeroHashes(depth)
 		root := leaf
 		for range path {
-			root = HashNode(root, [32]byte{})
+			root = HashNode(root, make(Hash, 32))
 		}
 		if err := Verify(root, leaf, Proof{Size: size, Path: path}); err != nil {
 			t.Fatalf("size=%d: %v", size, err)

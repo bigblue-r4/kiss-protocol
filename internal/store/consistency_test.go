@@ -1,9 +1,9 @@
 package store
 
 import (
-	"crypto/ed25519"
 	"encoding/json"
 	"errors"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"testing"
 )
 
@@ -112,24 +112,24 @@ func TestConsistencyRejectsBadInputs(t *testing.T) {
 
 	for _, tc := range []struct {
 		name string
-		mut  func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey)
+		mut  func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins)
 	}{
-		{"unknown format", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) { d.Format = "x" }},
-		{"no pins", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) { *p = nil }},
-		{"wrong signer pinned", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) { *p = pins(other) }},
-		{"unsigned new head", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) { n.Signature = "" }},
-		{"bad old signature", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) {
+		{"unknown format", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) { d.Format = "x" }},
+		{"no pins", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) { *p = logepoch.Pins{} }},
+		{"wrong signer pinned", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) { *p = pins(other) }},
+		{"unsigned new head", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) { n.Signature = "" }},
+		{"bad old signature", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) {
 			b := []byte(o.Signature)
 			b[0] ^= 1
 			o.Signature = string(b)
 		}},
-		{"proof for another old head", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) { d.OldSize-- }},
-		{"proof for another new head", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) { d.NewRoot = d.OldRoot }},
-		{"malformed path hash", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) { d.Path[0] = "zz" }},
-		{"altered path hash", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) {
+		{"proof for another old head", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) { d.OldSize-- }},
+		{"proof for another new head", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) { d.NewRoot = d.OldRoot }},
+		{"malformed path hash", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) { d.Path[0] = "zz" }},
+		{"altered path hash", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) {
 			d.Path[0] = d.NewRoot
 		}},
-		{"empty old head", func(o, n *TreeHead, d *ConsistencyDoc, p *[]ed25519.PublicKey) { *o = TreeHead{} }},
+		{"empty old head", func(o, n *TreeHead, d *ConsistencyDoc, p *logepoch.Pins) { *o = TreeHead{} }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			o, n, d, p := old, cur, jsonRoundTrip(t, good), pins(s)

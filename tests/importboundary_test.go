@@ -59,7 +59,10 @@ func under(pkg, prefix string) bool {
 //     services can vendor them cheaply. pkg/gateenforce/witnessproof is the one
 //     exception: it needs BLAKE3 for the legacy (epoch ≤3) witness Merkle tree;
 //   - the off-host verifiers pkg/logepoch and pkg/pocverify, and pkg/tlog,
-//     depend on the standard library only (and on each other).
+//     depend on the standard library only (and on each other), with one
+//     named exception: filippo.io/mldsa, the standard library's own FIPS 204
+//     ML-DSA code published as a module until crypto/mldsa ships (Go 1.27),
+//     for the ML-DSA-87 half of Epoch 4 signatures (docs/crypto/CNSA2.md).
 func TestImportBoundaries(t *testing.T) {
 	deps := listDeps(t)
 	if _, ok := deps[module+"/cmd/witness"]; !ok {
@@ -79,6 +82,8 @@ func TestImportBoundaries(t *testing.T) {
 	// without the witness's BLAKE3 code.
 	stdOnly := []string{"pkg/gateenforce", "internal/gate/proto", "pkg/logepoch", "pkg/pocverify", "pkg/tlog"}
 	allowed := []string{"internal/gate/proto", "pkg/logepoch", "pkg/tlog"}
+	// thirdParty are the only non-standard modules a stdOnly package may use.
+	thirdParty := []string{"filippo.io/mldsa"}
 	for pkg, ds := range deps {
 		for _, so := range stdOnly {
 			if !under(pkg, so) || under(pkg, "pkg/gateenforce/witnessproof") {
@@ -88,6 +93,9 @@ func TestImportBoundaries(t *testing.T) {
 				ok := isStd(d)
 				for _, a := range allowed {
 					ok = ok || under(d, a)
+				}
+				for _, m := range thirdParty {
+					ok = ok || d == m || strings.HasPrefix(d, m+"/")
 				}
 				if !ok {
 					t.Errorf("%s depends on %s: %s must use the standard library only", pkg, d, so)
