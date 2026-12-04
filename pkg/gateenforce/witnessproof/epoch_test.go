@@ -26,19 +26,19 @@ func hybridSigner(t *testing.T, seed byte) *signer.Hybrid {
 	return signer.NewHybrid(newSigner(seed), k)
 }
 
-// Commit-wait evidence from an Epoch 4 (v2 head, Ed25519 + ML-DSA-87)
+// Commit-wait evidence from an Epoch 6 (v2 head, Ed25519 + ML-DSA-87)
 // witness log, on both hash profiles.
-func TestVerifyEpoch4(t *testing.T) {
+func TestVerifyEpoch6(t *testing.T) {
 	for _, a := range []merkle.Alg{merkle.SHA256, merkle.SHA384} {
-		t.Run(a.String(), func(t *testing.T) { testVerifyEpoch4(t, a) })
+		t.Run(a.String(), func(t *testing.T) { testVerifyEpoch6(t, a) })
 	}
 }
 
-func testVerifyEpoch4(t *testing.T, alg merkle.Alg) {
+func testVerifyEpoch6(t *testing.T, alg merkle.Alg) {
 	wk := hybridSigner(t, 5)
 	pins := logepoch.Pins{Ed25519: []ed25519.PublicKey{wk.PublicKey()}, MLDSA87: []*mldsa.PublicKey{wk.PQPublicKey()}}
 	dir, key := t.TempDir(), make([]byte, 32)
-	s, err := store.OpenEpoch(dir, key, wk, nil, store.Params{Epoch: 4, Alg: alg})
+	s, err := store.OpenEpoch(dir, key, wk, nil, store.Params{Epoch: logepoch.FirstSHA256Epoch, Alg: alg})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,14 +75,14 @@ func testVerifyEpoch4(t *testing.T, alg merkle.Alg) {
 		}
 	}
 	if a, b := witnessed(alg), witnessed(merkle.BLAKE3); a.Proof[1] == b.Proof[1] {
-		t.Fatal("test log too small: the BLAKE3 and Epoch 4 paths coincide")
+		t.Fatal("test log too small: the BLAKE3 and Epoch 6 paths coincide")
 	}
 	w := witnessed(alg)
-	if w.Head.Alg != alg.String() || w.Head.Epoch != 4 || w.Head.PQSig == "" {
-		t.Fatalf("head is not a hybrid epoch 4 head: %+v", w.Head.Alg)
+	if w.Head.Alg != alg.String() || w.Head.Epoch != logepoch.FirstSHA256Epoch || w.Head.PQSig == "" {
+		t.Fatalf("head is not a hybrid epoch 6 head: %+v", w.Head.Alg)
 	}
 	if err := witnessproof.Verify(w, h, pins); err != nil {
-		t.Fatalf("genuine epoch 4 evidence refused: %v", err)
+		t.Fatalf("genuine epoch 6 evidence refused: %v", err)
 	}
 	// The token form keeps its one canonical encoding with the new fields.
 	tok := proto.Token{Witnessed: &w}
@@ -105,9 +105,9 @@ func testVerifyEpoch4(t *testing.T, alg merkle.Alg) {
 	bad := map[string]func(w *proto.Witnessed){
 		"alg relabelled blake3":    func(w *proto.Witnessed) { w.Head.Alg = logepoch.AlgBLAKE3 },
 		"alg relabelled other":     func(w *proto.Witnessed) { w.Head.Alg = otherAlg.String() },
-		"epoch relabelled 5":       func(w *proto.Witnessed) { w.Head.Epoch = 5 },
+		"epoch relabelled 5":       func(w *proto.Witnessed) { w.Head.Epoch = logepoch.FirstSHA256Epoch + 1 },
 		"v2 fields stripped":       func(w *proto.Witnessed) { w.Head.V, w.Head.Epoch, w.Head.Alg, w.Head.SigAlg = 0, 0, "", "" },
-		"epoch 3 under v2":         func(w *proto.Witnessed) { w.Head.Epoch = 3 },
+		"epoch 5 under v2":         func(w *proto.Witnessed) { w.Head.Epoch = logepoch.FirstSHA256Epoch - 1 },
 		"sig_alg missing":          func(w *proto.Witnessed) { w.Head.SigAlg = "" },
 		"sig_alg not ed25519":      func(w *proto.Witnessed) { w.Head.SigAlg = "ecdsa-p256" },
 		"proof computed in blake3": func(w *proto.Witnessed) { *w = witnessed(merkle.BLAKE3) },
@@ -130,8 +130,8 @@ func testVerifyEpoch4(t *testing.T, alg merkle.Alg) {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	// Ed25519 pins alone never verify an Epoch 4 head.
+	// Ed25519 pins alone never verify an Epoch 6 head.
 	if err := witnessproof.Verify(witnessed(alg), h, logepoch.EdPins(pins.Ed25519)); err == nil {
-		t.Error("epoch 4 evidence verified with the Ed25519 key alone")
+		t.Error("epoch 6 evidence verified with the Ed25519 key alone")
 	}
 }

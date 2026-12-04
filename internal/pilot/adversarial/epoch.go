@@ -12,12 +12,12 @@ import (
 	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 )
 
-// epochCases attack the Witness log's Epoch 3 → 4 transition (BLAKE3 to
+// epochCases attack the Witness log's Epoch 5 → 6 transition (BLAKE3 to
 // SHA-2, WP-1, with the CNSA 2.0 amendment): each builds an honest transition
 // with the real store and record code (internal/epochsim), changes it, and
 // runs the full cross-epoch check (store.VerifyEpochChain).
 //
-// Every case runs on both Epoch 4 hash profiles, sha-256 and sha-384, and
+// Every case runs on both Epoch 6 hash profiles, sha-256 and sha-384, and
 // reports its expected status only if both profiles give it; a split result
 // is reported UNVERIFIABLE, which matches no case.
 //
@@ -41,7 +41,7 @@ func epochCases() []Case {
 			}
 			switch {
 			case len(failed) == 0:
-				return verify.Verified, "epoch 3 (blake3) → epoch 4 verified on " + strings.Join(ok, " and "), nil
+				return verify.Verified, "epoch 5 (blake3) → epoch 6 verified on " + strings.Join(ok, " and "), nil
 			case len(ok) == 0:
 				return verify.Failed, strings.Join(failed, "; "), nil
 			}
@@ -57,7 +57,7 @@ func epochCases() []Case {
 		}
 		return chain(s)
 	}
-	// redoE4 recomputes the Epoch 4 export's root under alg from its leaves
+	// redoE4 recomputes the Epoch 6 export's root under alg from its leaves
 	// and re-signs the head with sg (an attacker holding those keys).
 	redoE4 := func(s *epochsim.Scenario, x store.Export, alg merkle.Alg, sg epochsim.HeadSigner) error {
 		ls, err := epochsim.Leaves(x)
@@ -78,26 +78,26 @@ func epochCases() []Case {
 		return hex.EncodeToString(b)
 	}
 	return []Case{
-		{ID: "E01-epoch-honest", Attack: "none: Epoch 3 (BLAKE3) closed, Epoch 4 (sha-256, and sha-384) joined by a transition signed by the old operator key and the new Ed25519 + ML-DSA-87 operator keys", ExpectStatus: verify.Verified,
+		{ID: "E01-epoch-honest", Attack: "none: Epoch 5 (BLAKE3) closed, Epoch 6 (sha-256, and sha-384) joined by a transition signed by the old operator key and the new Ed25519 + ML-DSA-87 operator keys", ExpectStatus: verify.Verified,
 			RunStatus: run(chain)},
 		{ID: "E02-transition-forged", Attack: "transition record signed by a key that is not a trusted operator key", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				return resignRecord(s, epochsim.NewSigner(), func(*logepoch.Transition) {})
 			})},
-		{ID: "E03-transition-edited", Attack: "signed record edited to name an earlier Epoch 3 head", ExpectStatus: verify.Failed,
+		{ID: "E03-transition-edited", Attack: "signed record edited to name an earlier Epoch 5 head", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				s.Bundle.Record.From.Size, s.Bundle.Record.From.Root = s.EarlierE3Head.Size, s.EarlierE3Head.Root
 				return chain(s)
 			})},
-		{ID: "E04-epoch-rollback", Attack: "operator-signed record whose new epoch number goes back (4 → 3)", ExpectStatus: verify.Failed,
+		{ID: "E04-epoch-rollback", Attack: "operator-signed record whose new epoch number goes back (6 → 5)", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
-				return resignRecord(s, s.Op, func(t *logepoch.Transition) { t.To.Epoch = 3 })
+				return resignRecord(s, s.Op, func(t *logepoch.Transition) { t.To.Epoch = logepoch.FirstSHA256Epoch - 1 })
 			})},
-		{ID: "E05-epoch-skip", Attack: "operator-signed record that skips an epoch (3 → 5)", ExpectStatus: verify.Failed,
+		{ID: "E05-epoch-skip", Attack: "operator-signed record that skips an epoch (5 → 7)", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
-				return resignRecord(s, s.Op, func(t *logepoch.Transition) { t.To.Epoch = 5 })
+				return resignRecord(s, s.Op, func(t *logepoch.Transition) { t.To.Epoch = logepoch.FirstSHA256Epoch + 1 })
 			})},
-		{ID: "E06-wrong-alg-record", Attack: "operator-signed record that keeps BLAKE3 for Epoch 4", ExpectStatus: verify.Failed,
+		{ID: "E06-wrong-alg-record", Attack: "operator-signed record that keeps BLAKE3 for Epoch 6", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				return resignRecord(s, s.Op, func(t *logepoch.Transition) {
 					t.To.Alg = logepoch.AlgBLAKE3
@@ -105,13 +105,13 @@ func epochCases() []Case {
 					t.To.FirstLeaf = hex.EncodeToString(l)
 				})
 			})},
-		{ID: "E07-wrong-alg-head", Attack: "Epoch 4 head re-hashed as BLAKE3 and re-signed (attacker holds both Epoch 4 keys)", ExpectStatus: verify.Failed,
+		{ID: "E07-wrong-alg-head", Attack: "Epoch 6 head re-hashed as BLAKE3 and re-signed (attacker holds both Epoch 6 keys)", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E4Export
 				x.Head.Alg, x.Head.MACAlg = logepoch.AlgBLAKE3, ""
 				return redoE4(s, x, merkle.BLAKE3, s.E4)
 			})},
-		{ID: "E08-blake3-record-after-switch", Attack: "a BLAKE3-hashed record slipped into Epoch 4, root and head redone (attacker holds both Epoch 4 keys)", ExpectStatus: verify.Failed,
+		{ID: "E08-blake3-record-after-switch", Attack: "a BLAKE3-hashed record slipped into Epoch 6, root and head redone (attacker holds both Epoch 6 keys)", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E4Export
 				last := x.Entries[len(x.Entries)-1]
@@ -124,7 +124,7 @@ func epochCases() []Case {
 				}
 				return redoE4(s, x, s.Params.Alg, s.E4)
 			})},
-		{ID: "E09-epoch4-as-legacy-head", Attack: "Epoch 4 presented as a legacy (BLAKE3, unnumbered, Ed25519-only) log: every leaf and the root redone in BLAKE3 (attacker holds the Epoch 4 Ed25519 key)", ExpectStatus: verify.Failed,
+		{ID: "E09-epoch6-as-legacy-head", Attack: "Epoch 6 presented as a legacy (BLAKE3, unnumbered, Ed25519-only) log: every leaf and the root redone in BLAKE3 (attacker holds the Epoch 6 Ed25519 key)", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E4Export
 				x.Head = store.TreeHead{Size: x.Head.Size, PrevRoot: x.Head.PrevRoot, Timestamp: x.Head.Timestamp}
@@ -134,7 +134,7 @@ func epochCases() []Case {
 				}
 				return redoE4(s, x, merkle.BLAKE3, epochsim.Signer{Priv: s.E4.Priv})
 			})},
-		{ID: "E10-truncate-old-epoch", Attack: "Epoch 3 cut back to an earlier signed head at the boundary", ExpectStatus: verify.Failed,
+		{ID: "E10-truncate-old-epoch", Attack: "Epoch 5 cut back to an earlier signed head at the boundary", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E3Export
 				n := s.EarlierE3Head.Size
@@ -148,7 +148,7 @@ func epochCases() []Case {
 				x.Entries = kept
 				return s.VerifyChain(x, s.Bundle, s.E4Export)
 			})},
-		{ID: "E11-old-epoch-extended", Attack: "Epoch 3 keeps growing after the transition (a fork; attacker holds the Epoch 3 key)", ExpectStatus: verify.Failed,
+		{ID: "E11-old-epoch-extended", Attack: "Epoch 5 keeps growing after the transition (a fork; attacker holds the Epoch 5 key)", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				l, err := store.Open(s.E3Dir, s.Key, s.E3)
 				if err != nil {
@@ -165,7 +165,7 @@ func epochCases() []Case {
 				}
 				return s.VerifyChain(x, s.Bundle, s.E4Export)
 			})},
-		{ID: "E12-truncate-new-epoch", Attack: "Epoch 4 cut back below the head the transition was prepared at (attacker holds both Epoch 4 keys)", ExpectStatus: verify.Failed,
+		{ID: "E12-truncate-new-epoch", Attack: "Epoch 6 cut back below the head the transition was prepared at (attacker holds both Epoch 6 keys)", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E4Export
 				x.LeafHashes = x.LeafHashes[:1]
@@ -174,25 +174,25 @@ func epochCases() []Case {
 				return redoE4(s, x, s.Params.Alg, s.E4)
 			})},
 		// CNSA 2.0 amendment: hybrid signatures, key rotation, recorded profile.
-		{ID: "E13-head-pq-stripped", Attack: "Epoch 4 head with its ML-DSA-87 signature removed, Ed25519 intact", ExpectStatus: verify.Failed,
+		{ID: "E13-head-pq-stripped", Attack: "Epoch 6 head with its ML-DSA-87 signature removed, Ed25519 intact", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E4Export
 				x.Head.PQSigAlg, x.Head.PQSignature, x.Head.PQSignerKey = "", "", ""
 				return s.VerifyChain(s.E3Export, s.Bundle, x)
 			})},
-		{ID: "E14-head-pq-invalid", Attack: "Epoch 4 head with a corrupted ML-DSA-87 signature, Ed25519 intact", ExpectStatus: verify.Failed,
+		{ID: "E14-head-pq-invalid", Attack: "Epoch 6 head with a corrupted ML-DSA-87 signature, Ed25519 intact", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E4Export
 				x.Head.PQSignature = flip(x.Head.PQSignature)
 				return s.VerifyChain(s.E3Export, s.Bundle, x)
 			})},
-		{ID: "E15-head-ed25519-invalid", Attack: "Epoch 4 head with a corrupted Ed25519 signature, ML-DSA-87 intact", ExpectStatus: verify.Failed,
+		{ID: "E15-head-ed25519-invalid", Attack: "Epoch 6 head with a corrupted Ed25519 signature, ML-DSA-87 intact", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E4Export
 				x.Head.Signature = flip(x.Head.Signature)
 				return s.VerifyChain(s.E3Export, s.Bundle, x)
 			})},
-		{ID: "E16-head-classical-forgery", Attack: "a record of Epoch 4 rewritten, the head re-signed with the real Ed25519 key (as a quantum attacker could) and the attacker's own ML-DSA-87 key", ExpectStatus: verify.Failed,
+		{ID: "E16-head-classical-forgery", Attack: "a record of Epoch 6 rewritten, the head re-signed with the real Ed25519 key (as a quantum attacker could) and the attacker's own ML-DSA-87 key", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				x := s.E4Export
 				x.Entries = append([]store.Entry(nil), x.Entries...)
@@ -235,7 +235,7 @@ func epochCases() []Case {
 				k.NewOperator = &pins
 				return s.VerifyChainKeys(s.E3Export, s.Bundle, s.E4Export, k)
 			})},
-		{ID: "E21-profile-swap", Attack: "Epoch 4 log re-hashed under the other SHA-2 profile than the record names, head re-signed (attacker holds both Epoch 4 keys)", ExpectStatus: verify.Failed,
+		{ID: "E21-profile-swap", Attack: "Epoch 6 log re-hashed under the other SHA-2 profile than the record names, head re-signed (attacker holds both Epoch 6 keys)", ExpectStatus: verify.Failed,
 			RunStatus: run(func(s *epochsim.Scenario) error {
 				other := logepoch.AlgSHA384
 				if s.Alg == other {
@@ -246,7 +246,7 @@ func epochCases() []Case {
 				x.Head.Alg, x.Head.MACAlg = other, logepoch.MACAlgFor(other)
 				x.LeafHashes = make([]string, len(s.E4Export.LeafHashes))
 				for i, e := range x.Entries {
-					x.LeafHashes[i] = hex.EncodeToString(store.Params{Epoch: 4, Alg: a}.LeafHash(e))
+					x.LeafHashes[i] = hex.EncodeToString(store.Params{Epoch: logepoch.FirstSHA256Epoch, Alg: a}.LeafHash(e))
 				}
 				return redoE4(s, x, a, s.E4)
 			})},

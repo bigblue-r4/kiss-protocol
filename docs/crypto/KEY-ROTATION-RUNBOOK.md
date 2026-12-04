@@ -1,7 +1,7 @@
 # Operator key rotation at the SHA-2 epoch boundary
 
 **Who:** Chris, by hand. **Where:** the machine that holds the operator key (the LAB, with the sentinel-backup stick plugged in). **Never:** in CI, on the witness host, or by an agent.
-**When:** during the epoch switch, between `witness epoch prepare` (step 7 of `docs/epoch4-migration.md`) and `witness epoch sign` (step 9).
+**When:** during the epoch switch, between `witness epoch prepare` (step 7 of `docs/epoch6-migration.md`) and `witness epoch sign` (step 9).
 **Why:** from the SHA-2 epoch every operator signature is Ed25519 + ML-DSA-87. The current operator key is Ed25519 only, so it signs one last time to hand over to a new hybrid key set (`docs/crypto/CNSA2.md`, section C).
 
 ## What you end up with
@@ -63,7 +63,7 @@ The old key (`operator-key-backup/optiplex-operator.key.gpg`) is kept. It signs 
 
 ## Checks
 
-- `witness epoch sign` refuses an Epoch 4 bundle without `--new-key` and `--new-pq-key`.
+- `witness epoch sign` refuses an Epoch 6 bundle without `--new-key` and `--new-pq-key`.
 - `witness epoch keygen` refuses to overwrite any existing key file.
 - `poc-verify` reports:
   - `[key-rotation]` for a record with no new key set;

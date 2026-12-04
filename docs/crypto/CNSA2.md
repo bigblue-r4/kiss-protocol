@@ -3,7 +3,7 @@
 **Status:** code in PR #87, **not rolled out**. The amendment needs Chris's approval before merge.
 **Format reference:** `pkg/logepoch` (heads, transition record, pins), `internal/merkle` (trees), `internal/signer/mldsa.go` (keys).
 **Related:**
-- `docs/epoch4-migration.md`: the rollout steps;
+- `docs/epoch6-migration.md`: the rollout steps;
 - `docs/crypto/KEY-ROTATION-RUNBOOK.md`: the operator keys;
 - `docs/crypto/CBOM.json` and `CBOM.md`: what the code uses, by file and line;
 - `docs/crypto/RELEASE-SIGNING-PLAN.md`: release signing.
@@ -52,7 +52,7 @@ This is a design note, not a compliance claim. CNSA 2.0 compliance is a property
   - E15: Ed25519 corrupted;
   - E16: real Ed25519 key with the attacker's ML-DSA-87;
   - E18 and E19: the record's ML-DSA-87 missing or corrupted.
-- **Pins:** an Epoch 4 head verifies only when both its Ed25519 and its ML-DSA-87 keys are pinned (`logepoch.Pins`).
+- **Pins:** an Epoch 6 head verifies only when both its Ed25519 and its ML-DSA-87 keys are pinned (`logepoch.Pins`).
   - CLI: `--pq-pubkey-file` on `witness verify|audit|prove|verify-export|verify-consistency`; `--pq-pubkey-file` on `poc-verify --transition` and `witness epoch verify`.
   - Gate: `global.witness_mldsa87_keys` in the policy, so the policy hash covers the pin.
 - The ML-DSA-87 key travels in the head (`pq_signer_key`, 2,592 bytes) and is checked against whole-key pins. A v2 head grows from about 0.5 KB to about 15 KB. The mirror's `heads.jsonl` grows by that much per pull.
@@ -151,9 +151,9 @@ Either way the anchor signature is ECDSA P-256 (Rekor's and ours), which is not 
 - **YubiKey PIV** cannot hold an ML-DSA key. On a PIV install the ML-DSA-87 key is always a file, readable by root, which is the same exposure as the software Ed25519 key.
 - **Log encryption** is already AES-256-GCM, which is CNSA 2.0. Its key comes from HKDF-SHA-256 over `/etc/machine-id`, which is not secret. That is a known gap (C07 7.3.2), not a CNSA one.
 
-## Epoch numbering (needs a decision)
+## Epoch numbering (decided 2026-12-04)
 
-- The code calls the first SHA-2 epoch **4** and accepts BLAKE3 only for epochs ≤3, as the WP-1 mission said.
-- The live OptiPlex log is already **Epoch 5**: the LAB ledger `witness-mirror/optiplex/EPOCHS.txt` shows Epoch 4 started 2026-11-21 and Epoch 5 on 2026-11-22, both BLAKE3. Legacy heads carry no epoch number, so the code cannot see this.
-- Rolled out as written, the transition record would call the closing BLAKE3 epoch "3" and the new one "4", reusing a number the ledger already gave to a BLAKE3 epoch.
-- **Recommendation:** make the first SHA-2 epoch 6 (`logepoch.FirstSHA256Epoch`, one constant, plus the tests and docs that say 4). Not done without Chris's go.
+- **The first SHA-2, hybrid-signed epoch is 6** (`logepoch.FirstSHA256Epoch = 6`). BLAKE3 is accepted for epochs 1–5.
+- **Evidence:** the LAB ledger `witness-mirror/optiplex/EPOCHS.txt` records Epochs 1–5. Epoch 3 began with the R5 re-key (2026-11-20, host key `ec1e1c11…`), Epoch 4 on 2026-11-21 and Epoch 5 on 2026-11-22. The live mirror (`heads.jsonl`) is one continuous log since 2026-11-22T20:51Z: its size only grows, and every head is signed by `ec1e1c11…`. No later number was used, by a re-init or a test run. Legacy heads carry no epoch number, so this comes from the ops ledger, not from the log.
+- **Rule:** next epoch = the highest number ever used + 1. Numbers are never reused; gaps are allowed.
+- **One counter:** an epoch is one (hash profile, key set). The code has no separate key epoch: the hash profile and the hybrid keys both change at `FirstSHA256Epoch`, and the transition record names both. The gate's `epoch` (`internal/gate/proto`) is a different thing, the breaker state counter, and is not a log epoch.

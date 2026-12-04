@@ -4,7 +4,7 @@
 //
 // It is split from gateenforce because the legacy witness Merkle tree hashes
 // with BLAKE3, which is not in the standard library (docs/gate-arch.md C11).
-// From Epoch 4 the tree is SHA-256 or SHA-384 (the log's recorded profile),
+// From Epoch 6 the tree is SHA-256 or SHA-384 (the log's recorded profile),
 // the head records its epoch and algorithm, and it is signed with Ed25519 and
 // ML-DSA-87, both required (pkg/logepoch); BLAKE3 is accepted only for a
 // legacy head, which is an epoch ≤3 head. A service with no commit-wait
@@ -38,7 +38,7 @@ const (
 const MaxLogSize = 1 << 48
 
 // New returns a verifier for gateenforce.Config.Witness that accepts heads
-// signed by pinned witness keys: an Ed25519 key, and for an Epoch 4 head an
+// signed by pinned witness keys: an Ed25519 key, and for an Epoch 6 head an
 // ML-DSA-87 key as well.
 func New(pins logepoch.Pins) (func(proto.Witnessed, string) error, error) {
 	if len(pins.Ed25519) == 0 {
@@ -64,7 +64,7 @@ type entry struct {
 //     exactly as the witness signs it (legacy: size_be8 || root, Ed25519;
 //     v2: epoch, alg, size, root, Ed25519 and ML-DSA-87);
 //  2. w.Entry hashes (RFC 6962 leaf, under the head's algorithm: BLAKE3 for
-//     a legacy head, SHA-256 or SHA-384 from Epoch 4) to a leaf that the proof places
+//     a legacy head, SHA-256 or SHA-384 from Epoch 6) to a leaf that the proof places
 //     at w.LeafIndex under the head's root;
 //  3. that entry is the gate's own gate_request record, and its action_hash is
 //     actionHash.

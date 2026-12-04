@@ -62,7 +62,7 @@ type Config struct {
 	Dir string // the witness primary directory
 	Key []byte // machine-derived log key (encrypt.DeriveKey(machid.Get()))
 	// Pins are the witness tree-head keys; at least one Ed25519 key. An
-	// Epoch 4 log needs its ML-DSA-87 key pinned too (Pins.MLDSA87).
+	// Epoch 6 log needs its ML-DSA-87 key pinned too (Pins.MLDSA87).
 	Pins logepoch.Pins
 	// Priors are heads retained from earlier runs (Priors() of the last view,
 	// persisted by the daemon). Each must be a prefix of the log.

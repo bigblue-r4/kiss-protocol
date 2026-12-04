@@ -1,6 +1,6 @@
 // Package merkle implements an RFC 6962-style append-only Merkle tree over a
-// declared hash algorithm (Alg): SHA-256 for Epoch 4 and later, BLAKE3 for the
-// legacy epochs 1–3.
+// declared hash algorithm (Alg): SHA-256 for Epoch 6 and later, BLAKE3 for the
+// legacy epochs 1–5.
 //
 // Leaf hash:     H(0x00 || data)
 // Internal hash: H(0x01 || left || right)

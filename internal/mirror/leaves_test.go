@@ -230,7 +230,7 @@ func TestReadLeavesRejectsPartial(t *testing.T) {
 	}
 }
 
-// Both Epoch 4 profiles: the feed carries leaves of the log's own size, and
+// Both Epoch 6 profiles: the feed carries leaves of the log's own size, and
 // the off-host root check works on it.
 func TestLeafFeedProfiles(t *testing.T) {
 	for _, a := range []merkle.Alg{merkle.SHA256, merkle.SHA384} {

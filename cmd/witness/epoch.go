@@ -27,11 +27,11 @@ import (
 
 const epochUsage = `Usage: witness epoch <keygen|prepare|sign|verify>
 
-A new log epoch from Epoch 4 hashes with SHA-256 (or SHA-384, the CNSA 2.0
+A new log epoch from Epoch 6 hashes with SHA-256 (or SHA-384, the CNSA 2.0
 profile) instead of BLAKE3, and signs every head with Ed25519 and ML-DSA-87.
 The last signed head of the old epoch is joined to record 1 of the new log
-by a signed transition record, and at Epoch 4 the operator rotates to a new
-Ed25519 + ML-DSA-87 key set (docs/epoch4-migration.md,
+by a signed transition record, and at Epoch 6 the operator rotates to a new
+Ed25519 + ML-DSA-87 key set (docs/epoch6-migration.md,
 docs/crypto/KEY-ROTATION-RUNBOOK.md).
 
   keygen --out DIR
@@ -45,7 +45,7 @@ docs/crypto/KEY-ROTATION-RUNBOOK.md).
   sign --key OLD_OPERATOR_KEY [--pq-key OLD_OPERATOR_MLDSA87]
        [--new-key NEW_ED25519_SEED --new-pq-key NEW_MLDSA87_SEED] BUNDLE
         On the machine that holds the operator keys: sign the record in place.
-        The old operator key signs; at Epoch 4 the new key set signs too.
+        The old operator key signs; at Epoch 6 the new key set signs too.
   verify --bundle BUNDLE --prev-head HEADFILE --operator-pubkey HEX
          --prev-pubkey HEX --pubkey HEX --pq-pubkey-file FILE
          [--new-operator-pubkey HEX --new-operator-pq-pubkey-file FILE]
@@ -106,7 +106,7 @@ func parseInitFlags(args []string) (initEpochFlags, error) {
 func initTransition(p store.Params, f initEpochFlags) (*logepoch.FirstEntryData, error) {
 	if p.Epoch < logepoch.FirstSHA256Epoch {
 		if f.prevHead != "" || f.noPrev || len(f.prevKeys.Ed25519) > 0 {
-			return nil, errors.New("--prev-head and --no-prev-epoch are for a log of epoch 4 or later (log_epoch in the config)")
+			return nil, errors.New("--prev-head and --no-prev-epoch are for a log of epoch 6 or later (log_epoch in the config)")
 		}
 		return nil, nil
 	}
@@ -198,7 +198,7 @@ func epochPrepare(args []string, stdout, stderr io.Writer) int {
 	var prevKeys hexKeys
 	fs.Var(&prevKeys, "prev-pubkey", "the old epoch's witness key, hex (repeatable)")
 	var prevPQ pqKeyFiles
-	fs.Var(&prevPQ, "prev-pq-pubkey-file", "the old epoch's ML-DSA-87 witness key file, for an old epoch ≥4 (repeatable)")
+	fs.Var(&prevPQ, "prev-pq-pubkey-file", "the old epoch's ML-DSA-87 witness key file, for an old epoch ≥6 (repeatable)")
 	out := fs.String("out", "", "where to write the unsigned bundle")
 	if err := fs.Parse(rest); err != nil {
 		return 2
@@ -319,9 +319,9 @@ func epochSign(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("epoch sign", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	keyFile := fs.String("key", "", "the operator key in force: Ed25519 seed file (witness accept keygen, or a previous epoch keygen)")
-	pqKeyFile := fs.String("pq-key", "", "its ML-DSA-87 seed file, if the operator key in force is hybrid (after Epoch 4)")
-	newKey := fs.String("new-key", "", "the new operator Ed25519 seed file (witness epoch keygen); required at Epoch 4")
-	newPQKey := fs.String("new-pq-key", "", "the new operator ML-DSA-87 seed file (witness epoch keygen); required at Epoch 4")
+	pqKeyFile := fs.String("pq-key", "", "its ML-DSA-87 seed file, if the operator key in force is hybrid (after Epoch 6)")
+	newKey := fs.String("new-key", "", "the new operator Ed25519 seed file (witness epoch keygen); required at Epoch 6")
+	newPQKey := fs.String("new-pq-key", "", "the new operator ML-DSA-87 seed file (witness epoch keygen); required at Epoch 6")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -356,7 +356,7 @@ func epochSign(args []string, stdout, stderr io.Writer) int {
 	}
 	r := x.Record
 	if r.To.Epoch == logepoch.FirstSHA256Epoch && next == nil {
-		fmt.Fprintln(stderr, "epoch sign: the Epoch 4 transition rotates the operator key: give --new-key and --new-pq-key (witness epoch keygen)")
+		fmt.Fprintln(stderr, "epoch sign: the Epoch 6 transition rotates the operator key: give --new-key and --new-pq-key (witness epoch keygen)")
 		return 2
 	}
 	fmt.Fprintf(stdout, "Signing the transition from epoch %d (%s, %d records, root %s, key %s)\n  to epoch %d (%s, first leaf %s, key %s).\n",
@@ -450,7 +450,7 @@ func epochVerify(args []string, stdout, stderr io.Writer) int {
 	fs.Var(&op, "operator-pubkey", "trusted operator key (repeatable)")
 	fs.Var(&opPQ, "operator-pq-pubkey-file", "trusted operator ML-DSA-87 key file, for a hybrid operator (repeatable)")
 	fs.Var(&prev, "prev-pubkey", "old epoch witness key (repeatable)")
-	fs.Var(&prevPQ, "prev-pq-pubkey-file", "old epoch witness ML-DSA-87 key file, for an old epoch ≥4 (repeatable)")
+	fs.Var(&prevPQ, "prev-pq-pubkey-file", "old epoch witness ML-DSA-87 key file, for an old epoch ≥6 (repeatable)")
 	fs.Var(&next, "pubkey", "new epoch witness key (repeatable)")
 	fs.Var(&nextPQ, "pq-pubkey-file", "new epoch witness ML-DSA-87 key file (repeatable)")
 	fs.Var(&newOp, "new-operator-pubkey", "pin the rotated operator Ed25519 key (optional)")

@@ -3,7 +3,7 @@
 // epoch-transition record that joins the last head of one epoch to the first
 // record of the next.
 //
-// Epochs 1–3 hash with BLAKE3 (legacy) and sign with Ed25519. From Epoch 4 a
+// Epochs 1–5 hash with BLAKE3 (legacy) and sign with Ed25519. From Epoch 6 a
 // log chooses one of two hash profiles at init and records it in every head:
 //
 //   - "sha-256" (default): the RFC 6962 SHA-256 evidence tree of the
@@ -11,14 +11,14 @@
 //     "The leaf and the tree");
 //   - "sha-384": the same tree over SHA-384, the CNSA 2.0 profile.
 //
-// Every Epoch 4 head is signed twice, Ed25519 and ML-DSA-87 (FIPS 204), and a
+// Every Epoch 6 head is signed twice, Ed25519 and ML-DSA-87 (FIPS 204), and a
 // verifier requires both. The decisions and reasons are in
 // docs/poc/WP1-HASH-DECISION.md and docs/crypto/CNSA2.md.
 //
 // The package uses the standard library only, plus filippo.io/mldsa (the
 // standard library's own ML-DSA, published as a module until crypto/mldsa
 // ships in Go 1.27; docs/crypto/CNSA2.md), so an off-host verifier can check
-// a transition without the witness's BLAKE3 code: checking an Epoch 3 head
+// a transition without the witness's BLAKE3 code: checking an Epoch 5 head
 // needs only its Ed25519 signature, never a BLAKE3 recomputation.
 package logepoch
 
@@ -53,10 +53,10 @@ const (
 
 // FirstSHA256Epoch is the first epoch whose tree is SHA-2 and whose heads are
 // hybrid-signed. (The name predates the SHA-384 profile.)
-const FirstSHA256Epoch = 4
+const FirstSHA256Epoch = 6
 
 // HeadV2 is the version of a tree head that records its epoch and algorithm.
-// A head with no version (v1) is the legacy format of epochs 1–3.
+// A head with no version (v1) is the legacy format of epochs 1–5.
 const HeadV2 = 2
 
 // Errors a verifier can test for.
@@ -64,17 +64,17 @@ var (
 	ErrEpochAlg        = errors.New("logepoch: hash algorithm not allowed for this epoch")
 	ErrEpochUndeclared = errors.New("logepoch: epoch not declared")
 	ErrHeadFormat      = errors.New("logepoch: tree head format does not match its epoch")
-	// ErrHybridSig: an Epoch 4 signature is two signatures, Ed25519 and
+	// ErrHybridSig: an Epoch 6 signature is two signatures, Ed25519 and
 	// ML-DSA-87, and one of them is missing, malformed, unpinned or invalid.
-	ErrHybridSig = errors.New("logepoch: Epoch 4 signatures are Ed25519 and ML-DSA-87, and both must verify")
+	ErrHybridSig = errors.New("logepoch: Epoch 6 signatures are Ed25519 and ML-DSA-87, and both must verify")
 	// ErrKeyNotPinned: a signature is by a key the verifier does not pin.
 	ErrKeyNotPinned = errors.New("logepoch: signer key is not pinned")
 )
 
 // CheckEpochAlg enforces the rule this package exists for: BLAKE3 for epochs
-// 1–3 only; SHA-256 or SHA-384 from Epoch 4. No algorithm is assumed: an
+// 1–3 only; SHA-256 or SHA-384 from Epoch 6. No algorithm is assumed: an
 // empty or unknown name is rejected (C7.7.3), and so is epoch 0. Which of the
-// two profiles a given Epoch 4 log uses is fixed by its first head and its
+// two profiles a given Epoch 6 log uses is fixed by its first head and its
 // transition record; a verifier rejects a head whose algorithm is not that
 // one (CheckRecordedAlg).
 func CheckEpochAlg(epoch uint64, alg string) error {
@@ -129,7 +129,7 @@ func MACAlgFor(alg string) string {
 
 // Head is a Witness tree head as written to tree-head.json. V, Epoch, Alg,
 // MACAlg, SigAlg and the PQ fields are empty in the legacy format; from
-// Epoch 4 V, Epoch and Alg are required, MACAlg with a MAC, and a signed head
+// Epoch 6 V, Epoch and Alg are required, MACAlg with a MAC, and a signed head
 // carries both signatures (SigAlg, Signature, SignerKey and PQSigAlg,
 // PQSignature, PQSignerKey).
 type Head struct {
@@ -161,7 +161,7 @@ func (h Head) Legacy() bool {
 func (h Head) Signed() bool { return h.Signature != "" || h.PQSignature != "" }
 
 // CheckFormat checks that the head's format and declared parameters agree:
-// a legacy head carries none; a v2 head carries an epoch ≥4 and an allowed
+// a legacy head carries none; a v2 head carries an epoch ≥6 and an allowed
 // SHA-2 profile, names its MAC and signature algorithms, and is either
 // unsigned (MAC only, local use) or signed with both Ed25519 and ML-DSA-87.
 // A v2 head for a legacy epoch is refused: no writer makes one, and a
@@ -255,7 +255,7 @@ func (h Head) RootBytes() ([]byte, error) {
 }
 
 // Pins are the keys a verifier trusts for heads: Ed25519 keys, and for
-// Epoch 4 heads ML-DSA-87 keys as well. A v2 head verifies only if its
+// Epoch 6 heads ML-DSA-87 keys as well. A v2 head verifies only if its
 // Ed25519 key is in Ed25519 AND its ML-DSA-87 key is in MLDSA87.
 type Pins struct {
 	Ed25519 []ed25519.PublicKey
@@ -263,7 +263,7 @@ type Pins struct {
 }
 
 // EdPins are Pins with Ed25519 keys only: enough for legacy heads, never for
-// an Epoch 4 head.
+// an Epoch 6 head.
 func EdPins(keys []ed25519.PublicKey) Pins { return Pins{Ed25519: keys} }
 
 // VerifySignature checks the head's format and its signatures, and that the

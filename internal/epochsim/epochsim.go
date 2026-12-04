@@ -1,5 +1,5 @@
-// Package epochsim builds an honest Witness log epoch transition, Epoch 3
-// (BLAKE3, legacy Ed25519 heads) to Epoch 4 (SHA-256 or SHA-384, v2 heads
+// Package epochsim builds an honest Witness log epoch transition, Epoch 5
+// (BLAKE3, legacy Ed25519 heads) to Epoch 6 (SHA-256 or SHA-384, v2 heads
 // signed Ed25519 + ML-DSA-87), with the operator rotating from its classical
 // key to a hybrid key set at the boundary. It uses the real store, record and
 // verifier code, for tests and the adversarial suite. Keys are generated per
@@ -24,7 +24,7 @@ import (
 	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 )
 
-// Signer is an in-memory Ed25519 signer (internal/signer.Signer): the Epoch 3
+// Signer is an in-memory Ed25519 signer (internal/signer.Signer): the Epoch 5
 // witness key and the classical operator key.
 type Signer struct{ Priv ed25519.PrivateKey }
 
@@ -42,7 +42,7 @@ func (s Signer) Hex() string                   { return hex.EncodeToString(s.Pub
 func (s Signer) HybridKey() logepoch.HybridKey { return logepoch.HybridKey{Ed25519: s.Priv} }
 
 // Hybrid is an in-memory Ed25519 + ML-DSA-87 key set (signer.Signer and
-// signer.PQ): the Epoch 4 witness key and the rotated operator key.
+// signer.PQ): the Epoch 6 witness key and the rotated operator key.
 type Hybrid struct {
 	Priv ed25519.PrivateKey
 	PQ   *mldsa.PrivateKey
@@ -80,31 +80,31 @@ func (h Hybrid) HybridKey() logepoch.HybridKey {
 
 var _ signer.PQ = Hybrid{}
 
-// Profiles are the two Epoch 4 hash profiles; tests run on both.
+// Profiles are the two Epoch 6 hash profiles; tests run on both.
 var Profiles = []string{logepoch.AlgSHA256, logepoch.AlgSHA384}
 
-// Epoch4 is the default (sha-256) parameter set of the new epoch.
-var Epoch4 = Epoch4With(logepoch.AlgSHA256)
+// Epoch6 is the default (sha-256) parameter set of the new epoch.
+var Epoch6 = Epoch4With(logepoch.AlgSHA256)
 
-// Epoch4With is the Epoch 4 parameter set with hash profile alg.
+// Epoch4With is the Epoch 6 parameter set with hash profile alg.
 func Epoch4With(alg string) store.Params {
 	a, err := merkle.ParseAlg(alg)
 	if err != nil {
 		panic(err)
 	}
-	return store.Params{Epoch: 4, Alg: a}
+	return store.Params{Epoch: logepoch.FirstSHA256Epoch, Alg: a}
 }
 
 // Scenario is one honest transition.
 type Scenario struct {
-	Alg           string       // the Epoch 4 hash profile
-	Params        store.Params // Epoch 4 parameters
+	Alg           string       // the Epoch 6 hash profile
+	Params        store.Params // Epoch 6 parameters
 	Key           []byte       // log (machine) key, shared by both epochs as on one host
 	E3Dir, E4Dir  string
-	E3            Signer         // Epoch 3 witness key
-	E4            Hybrid         // Epoch 4 witness keys
-	Op            Signer         // the operator's classical key, in force until Epoch 4
-	NewOp         Hybrid         // the operator's new hybrid keys, from Epoch 4
+	E3            Signer         // Epoch 5 witness key
+	E4            Hybrid         // Epoch 6 witness keys
+	Op            Signer         // the operator's classical key, in force until Epoch 6
+	NewOp         Hybrid         // the operator's new hybrid keys, from Epoch 6
 	EarlierE3Head store.TreeHead // an E3 head from before the end
 	FinalE3Head   store.TreeHead // the E3 head the transition closes
 	Bundle        logepoch.Bundle
@@ -124,7 +124,7 @@ func Build(dir string, e3, e4 int) (*Scenario, error) {
 // key set (the key rotation).
 func BuildProfile(dir, alg string, e3, e4 int) (*Scenario, error) {
 	s := &Scenario{Alg: alg, Params: Epoch4With(alg), Key: make([]byte, 32),
-		E3Dir: filepath.Join(dir, "epoch3"), E4Dir: filepath.Join(dir, "epoch4"),
+		E3Dir: filepath.Join(dir, "epoch5"), E4Dir: filepath.Join(dir, "epoch6"),
 		E3: NewSigner(), E4: NewHybrid(), Op: NewSigner(), NewOp: NewHybrid()}
 	for i := range s.Key {
 		s.Key[i] = byte(i + 7)
@@ -148,7 +148,7 @@ func BuildProfile(dir, alg string, e3, e4 int) (*Scenario, error) {
 		return nil, err
 	}
 
-	from, err := logepoch.FromHead(3, s.FinalE3Head)
+	from, err := logepoch.FromHead(logepoch.FirstSHA256Epoch-1, s.FinalE3Head)
 	if err != nil {
 		return nil, err
 	}
@@ -156,7 +156,7 @@ func BuildProfile(dir, alg string, e3, e4 int) (*Scenario, error) {
 	if err != nil {
 		return nil, err
 	}
-	t := logepoch.Transition{Type: logepoch.TransitionType, From: from, To: logepoch.To{Epoch: 4, Alg: alg}}
+	t := logepoch.Transition{Type: logepoch.TransitionType, From: from, To: logepoch.To{Epoch: logepoch.FirstSHA256Epoch, Alg: alg}}
 	if err := l4.Append("SYSTEM", logepoch.TransitionEvent, logepoch.TransitionSource, t.EntryData()); err != nil {
 		return nil, err
 	}
@@ -185,7 +185,7 @@ func BuildProfile(dir, alg string, e3, e4 int) (*Scenario, error) {
 	return s, nil
 }
 
-// SignRecord signs t as the honest operator does at the Epoch 4 boundary:
+// SignRecord signs t as the honest operator does at the Epoch 6 boundary:
 // the old classical key, and the new hybrid key set.
 func (s *Scenario) SignRecord(t *logepoch.Transition) error {
 	n := s.NewOp.HybridKey()

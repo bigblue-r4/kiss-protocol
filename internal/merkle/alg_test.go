@@ -243,7 +243,7 @@ func sha256Leaves(d [][]byte) []Hash {
 // (H(1||H(1||H(0||a)||H(0||b))||H(0||c))).
 const sha384ABCPin = "f558be2464938cd3266e7a25cc876fd6697768c8a8d312fb7013d006ab98686937d89ad92547b429ad69264c11fc538b"
 
-// Inclusion and consistency, on both Epoch 4 profiles: every proof verifies
+// Inclusion and consistency, on both Epoch 6 profiles: every proof verifies
 // under its own algorithm and under no other, and hashes of the other
 // profile's length are refused before any hashing.
 func TestProfilesProofs(t *testing.T) {

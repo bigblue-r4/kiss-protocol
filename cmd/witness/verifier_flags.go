@@ -17,7 +17,7 @@ import (
 //
 // --pubkey and --pubkey-file pin Ed25519 keys; --pq-pubkey-file pins an
 // ML-DSA-87 key (hex, one per file: the witness's signing.mldsa87.pub). An
-// Epoch 4 log verifies only with both kinds pinned.
+// Epoch 6 log verifies only with both kinds pinned.
 func parseVerifierPins(args []string) (logepoch.Pins, []string, error) {
 	var pins []ed25519.PublicKey
 	var pq []*mldsa.PublicKey

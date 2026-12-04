@@ -102,7 +102,7 @@ type Policy struct {
 type Global struct {
 	WitnessKeys []string `toml:"witness_keys"` // pinned witness tree-head keys (hex)
 	// WitnessMLDSA87Keys are the witness's ML-DSA-87 tree-head keys (hex,
-	// 2592 bytes each): required to verify an Epoch 4 witness log, whose
+	// 2592 bytes each): required to verify an Epoch 6 witness log, whose
 	// heads are signed with Ed25519 and ML-DSA-87 (pkg/logepoch). They are in
 	// the policy, not in a separate file, so the policy hash covers them.
 	WitnessMLDSA87Keys []string `toml:"witness_mldsa87_keys"`

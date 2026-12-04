@@ -12,7 +12,7 @@ import (
 	"filippo.io/mldsa"
 )
 
-// ML-DSA-87 (FIPS 204) is the post-quantum half of every Epoch 4 tree-head
+// ML-DSA-87 (FIPS 204) is the post-quantum half of every Epoch 6 tree-head
 // signature (pkg/logepoch). No hardware token the witness supports holds an
 // ML-DSA key today (YubiKey PIV is Ed25519/ECDSA/RSA), so the ML-DSA-87 key
 // is always a software key file, whatever backend holds the Ed25519 key.
@@ -80,7 +80,7 @@ func LoadMLDSA87(keyDir string) (*MLDSA87, error) {
 	seed, err := os.ReadFile(path)
 	if err != nil {
 		if os.IsNotExist(err) {
-			return nil, fmt.Errorf("ml-dsa-87: no key at %s: an Epoch 4 log is initialized with one (witness init)", path)
+			return nil, fmt.Errorf("ml-dsa-87: no key at %s: an Epoch 6 log is initialized with one (witness init)", path)
 		}
 		return nil, fmt.Errorf("ml-dsa-87: read key: %w", err)
 	}
@@ -103,7 +103,7 @@ func NewMLDSA87FromKey(priv *mldsa.PrivateKey) (*MLDSA87, error) {
 }
 
 // Hybrid is an Ed25519 signer and an ML-DSA-87 key used together: the
-// signer of an Epoch 4 log. It implements Signer and PQ.
+// signer of an Epoch 6 log. It implements Signer and PQ.
 type Hybrid struct {
 	Ed Signer
 	PQ *MLDSA87

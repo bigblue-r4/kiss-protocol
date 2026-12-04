@@ -14,9 +14,9 @@ import (
 	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
 )
 
-// scenario is a 3 → 4 transition built in memory: a signed legacy Epoch 3
-// head, an Epoch 4 log of three records under alg whose record 0 is the
-// transition record, a hybrid-signed Epoch 4 head, and the operator's old
+// scenario is a 5 → 6 transition built in memory: a signed legacy Epoch 5
+// head, an Epoch 6 log of three records under alg whose record 0 is the
+// transition record, a hybrid-signed Epoch 6 head, and the operator's old
 // classical key rotating to a new hybrid key set.
 type scenario struct {
 	alg        string
@@ -44,11 +44,11 @@ func newScenario(t testing.TB, alg string) *scenario {
 	oldRoot[0] = 7
 	prev := Head{Size: 10, Root: hex.EncodeToString(oldRoot), SignerKey: hex.EncodeToString(oldPub)}
 	prev.Signature = hex.EncodeToString(ed25519.Sign(oldPriv, prev.SigInput(oldRoot)))
-	from, err := FromHead(3, prev)
+	from, err := FromHead(lastLegacyE, prev)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.rec = Transition{Type: TransitionType, From: from, To: To{Epoch: 4, Alg: alg}, Timestamp: "2026-12-02T00:00:00Z"}
+	s.rec = Transition{Type: TransitionType, From: from, To: To{Epoch: sha2E, Alg: alg}, Timestamp: "2026-12-02T00:00:00Z"}
 
 	// The new log: record 0 states the old head; two more records.
 	d, _ := json.Marshal(s.rec.EntryData())
@@ -57,7 +57,7 @@ func newScenario(t testing.TB, alg string) *scenario {
 	leaves := []merkle.Hash{a.HashLeaf(first), a.HashLeaf([]byte("genesis")), a.HashLeaf([]byte("r3"))}
 	root := a.Root(leaves)
 	p, _ := a.Prove(leaves, 0)
-	newHead := Head{V: HeadV2, Epoch: 4, Alg: alg, Size: 3, Root: hex.EncodeToString(root)}
+	newHead := Head{V: HeadV2, Epoch: sha2E, Alg: alg, Size: 3, Root: hex.EncodeToString(root)}
 	s.newWit.signHead(t, &newHead)
 
 	s.rec.To.FirstLeaf = hex.EncodeToString(leaves[0])
@@ -82,7 +82,7 @@ func TestTransitionBothProfiles(t *testing.T) {
 				t.Fatal(err)
 			}
 			if s.rec.Operator.PQSig != "" || s.rec.NewOperator.PQSig == "" || s.rec.NewOperator.Sig == "" {
-				t.Fatal("the Epoch 4 record is old Ed25519 + new Ed25519 + new ML-DSA-87")
+				t.Fatal("the Epoch 6 record is old Ed25519 + new Ed25519 + new ML-DSA-87")
 			}
 			// Pinning the new operator keys out of band.
 			pins := &Pins{Ed25519: []ed25519.PublicKey{s.newOp.Ed25519.Public().(ed25519.PublicKey)}, MLDSA87: []*mldsa.PublicKey{s.newOp.MLDSA87.PublicKey()}}
@@ -111,7 +111,7 @@ func TestTransitionHybridTamper(t *testing.T) {
 				mut  func(*Transition, *Evidence)
 				want error
 			}{
-				"no key rotation at epoch 4": {func(r *Transition, _ *Evidence) {
+				"no key rotation at epoch 6": {func(r *Transition, _ *Evidence) {
 					r.NewOperator = nil
 					_ = r.Sign(s.oldOp, nil)
 				}, ErrKeyRotation},
@@ -191,7 +191,7 @@ func TestTransitionHybridTamper(t *testing.T) {
 
 // A: the verifier rejects an algorithm other than the one recorded for the
 // epoch: a new head of the other profile, a record relabelled to the other
-// profile, a BLAKE3 Epoch 4.
+// profile, a BLAKE3 Epoch 6.
 func TestTransitionRecordedAlg(t *testing.T) {
 	for _, alg := range profiles {
 		s := newScenario(t, alg)
@@ -216,24 +216,24 @@ func TestTransitionRecordedAlg(t *testing.T) {
 		r.To.FirstLeaf = strings.Repeat("ab", 32)
 		_ = r.Sign(s.oldOp, &s.newOp)
 		if err := VerifyTransition(r, s.ev); !errors.Is(err, ErrEpochAlg) {
-			t.Errorf("%s: BLAKE3 epoch 4: %v", alg, err)
+			t.Errorf("%s: BLAKE3 epoch 6: %v", alg, err)
 		}
 	}
 }
 
-// A 4 → 5 transition needs a hybrid operator: the classical key alone, or a
+// A 6 → 7 transition needs a hybrid operator: the classical key alone, or a
 // hybrid key missing its ML-DSA-87 half, is refused.
 func TestLaterTransitionNeedsHybridOperator(t *testing.T) {
 	s := newScenario(t, AlgSHA384)
 	r := s.rec
-	r.From = From{Epoch: 4, Alg: AlgSHA384, Size: 3, Root: s.ev.NewHead.Root, SignerKey: s.ev.NewHead.SignerKey, PQSignerKey: s.ev.NewHead.PQSignerKey}
-	r.To.Epoch = 5
+	r.From = From{Epoch: sha2E, Alg: AlgSHA384, Size: 3, Root: s.ev.NewHead.Root, SignerKey: s.ev.NewHead.SignerKey, PQSignerKey: s.ev.NewHead.PQSignerKey}
+	r.To.Epoch = sha2E + 1
 	_ = r.Sign(s.oldOp, nil)
 	ev := s.ev
 	ev.OperatorKeys = append(ev.OperatorKeys, s.newOp.Ed25519.Public().(ed25519.PublicKey))
 	ev.OperatorPQKeys = []*mldsa.PublicKey{s.newOp.MLDSA87.PublicKey()}
 	if err := VerifyTransition(r, ev); !errors.Is(err, ErrHybridSig) {
-		t.Fatalf("classical operator at 4→5: %v", err)
+		t.Fatalf("classical operator at 6 → 7: %v", err)
 	}
 	_ = r.Sign(s.newOp, nil)
 	r.Operator.PQSig = ""

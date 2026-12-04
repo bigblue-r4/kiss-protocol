@@ -13,9 +13,9 @@ import (
 func FuzzVerifyBundle(f *testing.F) {
 	h := `{"size":3,"root":"` + hex32 + `","prev_root":"","ts":"","mac":"","sig":"` + hex32 + hex32 + `","signer_key":"` + hex32 + `"}`
 	b, _ := json.Marshal(Bundle{Format: BundleFormat, Record: Transition{Type: TransitionType,
-		From: From{Epoch: 3, Alg: AlgBLAKE3, Size: 3, Root: hex32, SignerKey: hex32},
-		To:   To{Epoch: 4, Alg: AlgSHA256, FirstLeaf: hex32, SignerKey: hex32}, Timestamp: "2026-12-01T00:00:00Z",
-		Operator: OperatorSig{Key: hex32, Sig: hex32 + hex32}, NewOperator: &OperatorSig{Key: hex32, Sig: hex32 + hex32}}, FirstEntry: `{"seq":1}`, NewHead: Head{V: 2, Epoch: 4, Alg: AlgSHA256, Size: 1, Root: hex32}})
+		From: From{Epoch: lastLegacyE, Alg: AlgBLAKE3, Size: 3, Root: hex32, SignerKey: hex32},
+		To:   To{Epoch: sha2E, Alg: AlgSHA256, FirstLeaf: hex32, SignerKey: hex32}, Timestamp: "2026-12-01T00:00:00Z",
+		Operator: OperatorSig{Key: hex32, Sig: hex32 + hex32}, NewOperator: &OperatorSig{Key: hex32, Sig: hex32 + hex32}}, FirstEntry: `{"seq":1}`, NewHead: Head{V: 2, Epoch: sha2E, Alg: AlgSHA256, Size: 1, Root: hex32}})
 	f.Add(b, []byte(h))
 	f.Add([]byte(`{}`), []byte(`{}`))
 	pub, _, _ := ed25519.GenerateKey(nil)

@@ -11,11 +11,28 @@ import (
 	"filippo.io/mldsa"
 )
 
+// The epoch numbers the tests use: the last BLAKE3 epoch and the first SHA-2,
+// hybrid-signed one (the live log is Epoch 5, so the boundary is 5 → 6).
+const (
+	lastLegacyE = FirstSHA256Epoch - 1
+	sha2E       = FirstSHA256Epoch
+)
+
+// The live OptiPlex log is a BLAKE3 Epoch 5: it must stay valid.
+func TestLiveEpoch5IsLegacy(t *testing.T) {
+	if err := CheckEpochAlg(5, AlgBLAKE3); err != nil {
+		t.Fatalf("the live Epoch 5 (BLAKE3) is rejected: %v", err)
+	}
+	if FirstSHA256Epoch != 6 {
+		t.Fatalf("FirstSHA256Epoch = %d, want 6 (live + 1, decision 2026-12-04)", FirstSHA256Epoch)
+	}
+}
+
 func TestCheckEpochAlg(t *testing.T) {
 	ok := []struct {
 		epoch uint64
 		alg   string
-	}{{1, AlgBLAKE3}, {3, AlgBLAKE3}, {4, AlgSHA256}, {9, AlgSHA256}, {4, AlgSHA384}, {9, AlgSHA384}}
+	}{{1, AlgBLAKE3}, {lastLegacyE, AlgBLAKE3}, {sha2E, AlgSHA256}, {sha2E + 3, AlgSHA256}, {sha2E, AlgSHA384}, {sha2E + 3, AlgSHA384}}
 	for _, c := range ok {
 		if err := CheckEpochAlg(c.epoch, c.alg); err != nil {
 			t.Errorf("epoch %d %s: %v", c.epoch, c.alg, err)
@@ -24,7 +41,7 @@ func TestCheckEpochAlg(t *testing.T) {
 	bad := []struct {
 		epoch uint64
 		alg   string
-	}{{0, AlgBLAKE3}, {0, AlgSHA256}, {3, AlgSHA256}, {4, AlgBLAKE3}, {5, AlgBLAKE3}, {4, ""}, {4, "SHA-256"}, {4, "sha384"}, {4, "sha-512"}, {3, AlgSHA384}, {2, ""}}
+	}{{0, AlgBLAKE3}, {0, AlgSHA256}, {lastLegacyE, AlgSHA256}, {sha2E, AlgBLAKE3}, {sha2E + 1, AlgBLAKE3}, {sha2E, ""}, {sha2E, "SHA-256"}, {sha2E, "sha384"}, {sha2E, "sha-512"}, {lastLegacyE, AlgSHA384}, {2, ""}}
 	for _, c := range bad {
 		if err := CheckEpochAlg(c.epoch, c.alg); err == nil {
 			t.Errorf("epoch %d %q accepted", c.epoch, c.alg)
@@ -37,14 +54,14 @@ func TestHeadFormat(t *testing.T) {
 	if !legacy.Legacy() || legacy.CheckFormat() != nil {
 		t.Fatal("legacy head rejected")
 	}
-	// A legacy head serializes exactly as before Epoch 4: no v, epoch or alg.
+	// A legacy head serializes exactly as before Epoch 6: no v, epoch or alg.
 	b, _ := json.Marshal(legacy)
 	for _, k := range []string{`"v"`, `"epoch"`, `"alg"`} {
 		if strings.Contains(string(b), k) {
 			t.Fatalf("legacy head JSON has %s: %s", k, b)
 		}
 	}
-	v2 := Head{V: HeadV2, Epoch: 4, Alg: AlgSHA256, Size: 3, Root: legacy.Root, MACAlg: MACAlgHMACSHA256, MAC: "00",
+	v2 := Head{V: HeadV2, Epoch: sha2E, Alg: AlgSHA256, Size: 3, Root: legacy.Root, MACAlg: MACAlgHMACSHA256, MAC: "00",
 		SigAlg: SigAlgEd25519, Signature: "00", PQSigAlg: PQSigAlgMLDSA87, PQSignature: "00", PQSignerKey: "00"}
 	if v2.Legacy() || v2.CheckFormat() != nil {
 		t.Fatal("v2 head rejected")
@@ -67,25 +84,25 @@ func TestHeadFormat(t *testing.T) {
 	if err := pqOnly.CheckFormat(); !errors.Is(err, ErrHybridSig) {
 		t.Fatalf("v2 head with only the ML-DSA-87 signature: %v", err)
 	}
-	unsigned := Head{V: HeadV2, Epoch: 4, Alg: AlgSHA384, MACAlg: MACAlgHMACSHA384, MAC: "00"}
+	unsigned := Head{V: HeadV2, Epoch: sha2E, Alg: AlgSHA384, MACAlg: MACAlgHMACSHA384, MAC: "00"}
 	if unsigned.CheckFormat() != nil {
 		t.Fatal("unsigned (MAC-only) v2 head rejected")
 	}
 	for name, h := range map[string]Head{
-		"v2 for epoch 3":          {V: HeadV2, Epoch: 3, Alg: AlgBLAKE3},
-		"v2 blake3 epoch 4":       {V: HeadV2, Epoch: 4, Alg: AlgBLAKE3},
-		"v2 no alg":               {V: HeadV2, Epoch: 4},
+		"v2 for epoch 5":          {V: HeadV2, Epoch: lastLegacyE, Alg: AlgBLAKE3},
+		"v2 blake3 epoch 6":       {V: HeadV2, Epoch: sha2E, Alg: AlgBLAKE3},
+		"v2 no alg":               {V: HeadV2, Epoch: sha2E},
 		"alg without v":           {Alg: AlgSHA256},
-		"epoch without v":         {Epoch: 4, Alg: AlgSHA256},
-		"unknown version":         {V: 3, Epoch: 4, Alg: AlgSHA256},
+		"epoch without v":         {Epoch: sha2E, Alg: AlgSHA256},
+		"unknown version":         {V: 3, Epoch: sha2E, Alg: AlgSHA256},
 		"v2 epoch 0 sha-256":      {V: HeadV2, Alg: AlgSHA256},
-		"v2 mac without mac_alg":  {V: HeadV2, Epoch: 4, Alg: AlgSHA256, MAC: "00"},
-		"v2 sig without sig_alg":  {V: HeadV2, Epoch: 4, Alg: AlgSHA256, Signature: "00"},
-		"v2 sig_alg ecdsa":        {V: HeadV2, Epoch: 4, Alg: AlgSHA256, Signature: "00", SigAlg: "ecdsa"},
-		"v2 sha-384 hmac-256":     {V: HeadV2, Epoch: 4, Alg: AlgSHA384, MAC: "00", MACAlg: MACAlgHMACSHA256},
-		"v2 sha-256 hmac-384":     {V: HeadV2, Epoch: 4, Alg: AlgSHA256, MAC: "00", MACAlg: MACAlgHMACSHA384},
-		"v2 pq_sig_alg ml-dsa-65": {V: HeadV2, Epoch: 4, Alg: AlgSHA256, PQSignature: "00", PQSignerKey: "00", PQSigAlg: "ml-dsa-65", Signature: "00", SigAlg: SigAlgEd25519},
-		"v2 pq_sig without key":   {V: HeadV2, Epoch: 4, Alg: AlgSHA256, PQSignature: "00", PQSigAlg: PQSigAlgMLDSA87, Signature: "00", SigAlg: SigAlgEd25519},
+		"v2 mac without mac_alg":  {V: HeadV2, Epoch: sha2E, Alg: AlgSHA256, MAC: "00"},
+		"v2 sig without sig_alg":  {V: HeadV2, Epoch: sha2E, Alg: AlgSHA256, Signature: "00"},
+		"v2 sig_alg ecdsa":        {V: HeadV2, Epoch: sha2E, Alg: AlgSHA256, Signature: "00", SigAlg: "ecdsa"},
+		"v2 sha-384 hmac-256":     {V: HeadV2, Epoch: sha2E, Alg: AlgSHA384, MAC: "00", MACAlg: MACAlgHMACSHA256},
+		"v2 sha-256 hmac-384":     {V: HeadV2, Epoch: sha2E, Alg: AlgSHA256, MAC: "00", MACAlg: MACAlgHMACSHA384},
+		"v2 pq_sig_alg ml-dsa-65": {V: HeadV2, Epoch: sha2E, Alg: AlgSHA256, PQSignature: "00", PQSignerKey: "00", PQSigAlg: "ml-dsa-65", Signature: "00", SigAlg: SigAlgEd25519},
+		"v2 pq_sig without key":   {V: HeadV2, Epoch: sha2E, Alg: AlgSHA256, PQSignature: "00", PQSigAlg: PQSigAlgMLDSA87, Signature: "00", SigAlg: SigAlgEd25519},
 		"legacy with pq_sig":      {PQSignature: "00"},
 		"legacy with sig_alg":     {SigAlg: SigAlgEd25519},
 	} {
@@ -104,12 +121,12 @@ func TestSigInputs(t *testing.T) {
 	if hex.EncodeToString(v1) != "0000000000000005"+"01"+strings.Repeat("00", 31) {
 		t.Fatalf("legacy sig input changed: %x", v1)
 	}
-	a := SigInputV2(4, AlgSHA256, 5, root)
+	a := SigInputV2(sha2E, AlgSHA256, 5, root)
 	if !strings.HasPrefix(string(a), sigDomainV2) {
 		t.Fatal("v2 input not domain-separated")
 	}
 	root48 := append(append([]byte(nil), root...), make([]byte, 16)...)
-	for _, other := range [][]byte{SigInputV2(5, AlgSHA256, 5, root), SigInputV2(4, AlgBLAKE3, 5, root), SigInputV2(4, AlgSHA256, 6, root), SigInputV2(4, AlgSHA384, 5, root48), v1} {
+	for _, other := range [][]byte{SigInputV2(sha2E+1, AlgSHA256, 5, root), SigInputV2(sha2E, AlgBLAKE3, 5, root), SigInputV2(sha2E, AlgSHA256, 6, root), SigInputV2(sha2E, AlgSHA384, 5, root48), v1} {
 		if string(other) == string(a) {
 			t.Fatal("distinct heads share a signed input")
 		}
@@ -166,13 +183,13 @@ func (k testHybrid) signHead(t testing.TB, h *Head) {
 
 var profiles = []string{AlgSHA256, AlgSHA384}
 
-// B: an Epoch 4 head needs both signatures; one valid signature with the
+// B: an Epoch 6 head needs both signatures; one valid signature with the
 // other missing, invalid, unpinned or from another context is rejected.
 func TestHybridHeadSignatures(t *testing.T) {
 	for _, alg := range profiles {
 		t.Run(alg, func(t *testing.T) {
 			k := newTestHybrid(t)
-			h := Head{V: HeadV2, Epoch: 4, Alg: alg, Size: 5, Root: strings.Repeat("cd", AlgSize(alg))}
+			h := Head{V: HeadV2, Epoch: sha2E, Alg: alg, Size: 5, Root: strings.Repeat("cd", AlgSize(alg))}
 			k.signHead(t, &h)
 			if _, err := h.VerifySignature(k.pins); err != nil {
 				t.Fatal(err)
@@ -242,8 +259,8 @@ func TestParseTransitionStrict(t *testing.T) {
 func TestTransitionSigInputCoversEveryField(t *testing.T) {
 	h := func(b byte, n int) string { return strings.Repeat(hex.EncodeToString([]byte{b}), n) }
 	base := Transition{Type: TransitionType,
-		From:        From{Epoch: 3, Alg: AlgBLAKE3, Size: 10, Root: h(1, 32), SignerKey: h(2, 32)},
-		To:          To{Epoch: 4, Alg: AlgSHA384, FirstLeaf: h(3, 48), SignerKey: h(4, 32), PQSignerKey: h(6, 2592)},
+		From:        From{Epoch: lastLegacyE, Alg: AlgBLAKE3, Size: 10, Root: h(1, 32), SignerKey: h(2, 32)},
+		To:          To{Epoch: sha2E, Alg: AlgSHA384, FirstLeaf: h(3, 48), SignerKey: h(4, 32), PQSignerKey: h(6, 2592)},
 		Timestamp:   "2026-12-01T00:00:00Z",
 		Operator:    OperatorSig{Key: h(5, 32)},
 		NewOperator: &OperatorSig{Key: h(7, 32), PQKey: h(8, 2592)}}
@@ -291,23 +308,23 @@ func TestTransitionSigInputCoversEveryField(t *testing.T) {
 
 func TestFromHead(t *testing.T) {
 	root := strings.Repeat("ab", 32)
-	if _, err := FromHead(3, Head{Size: 2, Root: root}); err != nil {
+	if _, err := FromHead(lastLegacyE, Head{Size: 2, Root: root}); err != nil {
 		t.Fatal(err)
 	}
 	// A legacy head cannot close a numbered SHA-256 epoch, nor a v2 head a legacy one.
-	if _, err := FromHead(4, Head{Size: 2, Root: root}); err == nil {
-		t.Fatal("legacy head accepted as epoch 4")
+	if _, err := FromHead(sha2E, Head{Size: 2, Root: root}); err == nil {
+		t.Fatal("legacy head accepted as epoch 6")
 	}
-	if _, err := FromHead(3, Head{V: HeadV2, Epoch: 3, Alg: AlgBLAKE3, Size: 2, Root: root}); err == nil {
-		t.Fatal("v2 head accepted for epoch 3")
+	if _, err := FromHead(lastLegacyE, Head{V: HeadV2, Epoch: lastLegacyE, Alg: AlgBLAKE3, Size: 2, Root: root}); err == nil {
+		t.Fatal("v2 head accepted for epoch 5")
 	}
-	if _, err := FromHead(4, Head{V: HeadV2, Epoch: 5, Alg: AlgSHA256, Size: 2, Root: root}); err == nil {
-		t.Fatal("epoch 5 head accepted as epoch 4")
+	if _, err := FromHead(sha2E, Head{V: HeadV2, Epoch: sha2E + 1, Alg: AlgSHA256, Size: 2, Root: root}); err == nil {
+		t.Fatal("epoch 7 head accepted as epoch 6")
 	}
-	if _, err := FromHead(4, Head{V: HeadV2, Epoch: 4, Alg: AlgSHA256, Size: 2, Root: root}); err != nil {
+	if _, err := FromHead(sha2E, Head{V: HeadV2, Epoch: sha2E, Alg: AlgSHA256, Size: 2, Root: root}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := FromHead(4, Head{V: HeadV2, Epoch: 4, Alg: AlgSHA384, Size: 2, Root: strings.Repeat("ab", 48)}); err != nil {
+	if _, err := FromHead(sha2E, Head{V: HeadV2, Epoch: sha2E, Alg: AlgSHA384, Size: 2, Root: strings.Repeat("ab", 48)}); err != nil {
 		t.Fatal(err)
 	}
 	if err := CheckEpochAlg(0, AlgSHA256); !errors.Is(err, ErrEpochUndeclared) {

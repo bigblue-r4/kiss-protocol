@@ -27,13 +27,13 @@ type TransitionKeys = logepoch.Keys
 // VerifyTransition checks a Witness log epoch-transition bundle
 // (pkg/logepoch) against the old epoch's final signed head, which the
 // verifier holds from its own copy. It is how this verifier crosses the
-// Epoch 3 → 4 change from BLAKE3 to SHA-256 or SHA-384:
+// Epoch 5 → 6 change from BLAKE3 to SHA-256 or SHA-384:
 //
 //   - the operator's signature over the record: the old classical operator
 //     key, and the new Ed25519 + ML-DSA-87 operator keys it rotates to (both
 //     halves required: hybrid-signature, key-rotation);
 //   - epochs advance by exactly one (no rollback, no skip);
-//   - BLAKE3 only for epochs ≤3, sha-256 or sha-384 from Epoch 4, and the
+//   - BLAKE3 only for epochs ≤3, sha-256 or sha-384 from Epoch 6, and the
 //     new epoch's heads use exactly the algorithm the record names (C7.7.3:
 //     every digest's algorithm is identified, none is assumed);
 //   - the old head is exactly the one the record names (a truncated or

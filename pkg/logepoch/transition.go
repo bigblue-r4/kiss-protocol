@@ -24,20 +24,20 @@ const (
 	TransitionSource = "witness-init"
 )
 
-// Transition is the signed record of a change of epoch (and, at Epoch 4, of
+// Transition is the signed record of a change of epoch (and, at Epoch 6, of
 // hash algorithm and of operator key). It is the declared migration path of
 // C6.3.4: it binds the final signed head of the old epoch to the first record
 // of the new one. The witness never holds an operator key.
 //
 // Signatures, all over SigInput:
 //
-//   - Operator: the operator key in force for the old epoch. At the Epoch 4
+//   - Operator: the operator key in force for the old epoch. At the Epoch 6
 //     boundary that is the classical Ed25519 operator key (Key, Sig only);
 //     for a later transition it is a hybrid key and both Sig (Ed25519) and
 //     PQSig (ML-DSA-87) are required.
 //   - NewOperator: the operator's new keys, Ed25519 and ML-DSA-87, each
 //     signing too (proof of possession, and the record's post-quantum
-//     signature). Required at the Epoch 4 boundary: that is the key
+//     signature). Required at the Epoch 6 boundary: that is the key
 //     rotation (docs/crypto/KEY-ROTATION-RUNBOOK.md). Optional later.
 type Transition struct {
 	Type string `json:"type"`
@@ -64,7 +64,7 @@ type From struct {
 	Size      uint64 `json:"size"`
 	Root      string `json:"root"`
 	SignerKey string `json:"signer_key"`
-	// PQSignerKey is the old head's ML-DSA-87 key, for an old epoch ≥4.
+	// PQSignerKey is the old head's ML-DSA-87 key, for an old epoch ≥6.
 	PQSignerKey string `json:"pq_signer_key,omitempty"`
 }
 
@@ -231,7 +231,7 @@ func (k HybridKey) signInto(o *OperatorSig, msg []byte) error {
 }
 
 // Sign signs the record with the operator key in force and, when the
-// operator rotates (always at the Epoch 4 boundary), with the new key set,
+// operator rotates (always at the Epoch 6 boundary), with the new key set,
 // which must be hybrid. It sets every key field first, so every signature
 // covers every key.
 func (t *Transition) Sign(operator HybridKey, newOperator *HybridKey) error {
@@ -349,9 +349,9 @@ func verifyOperator(o OperatorSig, msg []byte, edOK func([]byte) bool, pqOK func
 // VerifyTransition checks a transition record against the evidence:
 //
 //  1. the record is signed by a trusted operator key: the classical
-//     Ed25519 operator key at the Epoch 4 boundary, a hybrid
+//     Ed25519 operator key at the Epoch 6 boundary, a hybrid
 //     (Ed25519 + ML-DSA-87) operator key after it;
-//  2. at the Epoch 4 boundary the operator rotates to a new hybrid key set,
+//  2. at the Epoch 6 boundary the operator rotates to a new hybrid key set,
 //     and both new keys sign the record; a new key set at a later boundary
 //     is checked the same way;
 //  3. the new epoch is the old epoch + 1 (no rollback, no skipped epoch);
@@ -377,7 +377,7 @@ func VerifyTransition(t Transition, ev Evidence) error {
 		return fmt.Errorf("%w: %v", ErrTransitionSig, err)
 	}
 
-	// 1. the operator in force. From Epoch 4 on, an operator key is hybrid.
+	// 1. the operator in force. From Epoch 6 on, an operator key is hybrid.
 	opHybrid := t.From.Epoch >= FirstSHA256Epoch
 	if err := verifyOperator(t.Operator, msg,
 		func(k []byte) bool { return keyIn(k, ev.OperatorKeys) },
@@ -388,7 +388,7 @@ func VerifyTransition(t Transition, ev Evidence) error {
 
 	// 2. key rotation.
 	if t.To.Epoch == FirstSHA256Epoch && t.NewOperator == nil {
-		return fmt.Errorf("%w: the Epoch 4 transition rotates the operator key, and this record names no new key set", ErrKeyRotation)
+		return fmt.Errorf("%w: the Epoch 6 transition rotates the operator key, and this record names no new key set", ErrKeyRotation)
 	}
 	if n := t.NewOperator; n != nil {
 		if n.Key == t.Operator.Key {
