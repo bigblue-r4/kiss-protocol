@@ -11,11 +11,11 @@ import (
 
 // Params are a log's epoch parameters: its epoch number and the hash
 // algorithm of its Merkle tree. They are fixed for the life of a log and are
-// recorded in every head from Epoch 4 (format v2, logepoch.Head).
+// recorded in every head from Epoch 6 (format v2, logepoch.Head).
 //
 // Epoch 0 means a legacy log whose epoch number was never recorded (epochs
-// 1–3). Legacy logs are BLAKE3 and write the legacy (v1) head, unchanged, so
-// an existing Epoch 3 log and its off-host verifiers are not affected by this
+// 1–5). Legacy logs are BLAKE3 and write the legacy (v1) head, unchanged, so
+// an existing Epoch 5 log and its off-host verifiers are not affected by this
 // code. Every other combination is set explicitly; nothing is defaulted.
 type Params struct {
 	Epoch uint64
@@ -27,8 +27,8 @@ type Params struct {
 var Legacy = Params{Alg: merkle.BLAKE3}
 
 // ErrEpochMismatch reports a log whose recorded epoch or algorithm is not the
-// one the caller declared (for example an Epoch 4 log opened as legacy, or a
-// legacy log opened as Epoch 4).
+// one the caller declared (for example an Epoch 6 log opened as legacy, or a
+// legacy log opened as Epoch 6).
 var ErrEpochMismatch = errors.New("store: log epoch parameters do not match")
 
 // NewParams validates an epoch and algorithm name, as written in the witness
@@ -43,7 +43,7 @@ func NewParams(epoch uint64, alg string) (Params, error) {
 }
 
 // Check enforces the epoch rules: legacy (v1) logs are BLAKE3 and epoch ≤3;
-// a numbered log from Epoch 4 is SHA-256 or SHA-384, the profile chosen at
+// a numbered log from Epoch 6 is SHA-256 or SHA-384, the profile chosen at
 // init (logepoch.CheckEpochAlg).
 func (p Params) Check() error {
 	if p.legacy() {

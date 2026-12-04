@@ -41,7 +41,7 @@ type Event struct {
 	// LeafIndex is the 0-based position of this entry in the Merkle tree.
 	LeafIndex uint64
 	// LeafHash is the RFC 6962 leaf hash for this entry, under the log's
-	// algorithm (BLAKE3 legacy, SHA-256 or SHA-384 from Epoch 4) — usable for
+	// algorithm (BLAKE3 legacy, SHA-256 or SHA-384 from Epoch 6) — usable for
 	// inclusion-proof requests without re-serialising the entry.
 	LeafHash merkle.Hash
 }
@@ -116,7 +116,7 @@ func (r *TailReader) poll() {
 	}
 
 	// The log's tree algorithm, from its head (BLAKE3 for a legacy log,
-	// SHA-256 from Epoch 4). No head yet: nothing to deliver.
+	// SHA-256 from Epoch 6). No head yet: nothing to deliver.
 	p, ok, err := store.DirParams(r.dir)
 	if err != nil || !ok {
 		return

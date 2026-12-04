@@ -7,7 +7,7 @@
 //	    --operator-pubkey HEX --prev-pubkey HEX --pubkey HEX --pq-pubkey-file FILE \
 //	    [--new-operator-pubkey HEX --new-operator-pq-pubkey-file FILE]
 //	                                        check a Witness log epoch transition
-//	                                        (Epoch 3 BLAKE3 → Epoch 4 SHA-256 or
+//	                                        (Epoch 5 BLAKE3 → Epoch 6 SHA-256 or
 //	                                        SHA-384, Ed25519 + ML-DSA-87)
 package main
 
@@ -70,7 +70,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	var newOpKeys keyList
 	fs.Var(&pqKeys, "pq-pubkey-file", "with --transition: new epoch witness ML-DSA-87 key file (repeatable)")
 	fs.Var(&opPQKeys, "operator-pq-pubkey-file", "with --transition: trusted operator ML-DSA-87 key file, for a hybrid operator (repeatable)")
-	fs.Var(&prevPQKeys, "prev-pq-pubkey-file", "with --transition: old epoch witness ML-DSA-87 key file, for an old epoch ≥4 (repeatable)")
+	fs.Var(&prevPQKeys, "prev-pq-pubkey-file", "with --transition: old epoch witness ML-DSA-87 key file, for an old epoch ≥6 (repeatable)")
 	fs.Var(&newOpKeys, "new-operator-pubkey", "with --transition: pin the rotated operator Ed25519 key (optional, repeatable)")
 	fs.Var(&newOpPQ, "new-operator-pq-pubkey-file", "with --transition: pin the rotated operator ML-DSA-87 key file (optional, repeatable)")
 	if err := fs.Parse(args); err != nil {

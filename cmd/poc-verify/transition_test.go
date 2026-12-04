@@ -54,7 +54,7 @@ func testTransitionMode(t *testing.T, alg string) {
 		t.Fatalf("pinned new operator: rc %d\n%s%s", rc, out.String(), errb.String())
 	}
 	out.Reset()
-	// An earlier Epoch 3 head (the old log cut back) does not close the epoch.
+	// An earlier Epoch 5 head (the old log cut back) does not close the epoch.
 	if rc := run(args(bundle, earlier), &out, &errb); rc != 1 || !strings.Contains(out.String(), "[epoch-boundary]") {
 		t.Fatalf("earlier head: rc %d: %s", rc, out.String())
 	}

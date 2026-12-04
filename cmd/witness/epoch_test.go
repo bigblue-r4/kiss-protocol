@@ -18,13 +18,20 @@ import (
 	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 )
 
+// e5 is the live log's epoch (the last BLAKE3 one) and e6 the first SHA-2
+// epoch (decision 2026-12-04: live + 1).
+const (
+	e5 = logepoch.FirstSHA256Epoch - 1
+	e6 = logepoch.FirstSHA256Epoch
+)
+
 func TestConfigParams(t *testing.T) {
 	for _, c := range []struct {
 		epoch uint64
 		alg   string
 		ok    bool
-	}{{0, "", true}, {4, "sha-256", true}, {4, "sha-384", true}, {3, "blake3", true}, {4, "", false}, {0, "sha-256", false},
-		{4, "blake3", false}, {3, "sha-256", false}, {3, "sha-384", false}, {4, "sha-512", false}, {4, "sha384", false}} {
+	}{{0, "", true}, {e6, "sha-256", true}, {e6, "sha-384", true}, {e5, "blake3", true}, {e6, "", false}, {0, "sha-256", false},
+		{e6, "blake3", false}, {e5, "sha-256", false}, {e5, "sha-384", false}, {e6, "sha-512", false}, {e6, "sha384", false}} {
 		p, err := configParams(&config.Config{LogEpoch: c.epoch, LogHashAlg: c.alg})
 		if (err == nil) != c.ok {
 			t.Errorf("log_epoch %d log_hash_alg %q: %v, %v", c.epoch, c.alg, p, err)
@@ -42,8 +49,8 @@ func TestInitTransition(t *testing.T) {
 	headFile := filepath.Join(dir, "final.json")
 	_ = os.WriteFile(headFile, hb, 0o644)
 
-	d, err := initTransition(epochsim.Epoch4, initEpochFlags{prevHead: headFile, prevKeys: s.E3.Pins()})
-	if err != nil || d == nil || d.FromSize != 4 || d.FromAlg != "blake3" || d.ToEpoch != 4 || d.ToAlg != "sha-256" {
+	d, err := initTransition(epochsim.Epoch6, initEpochFlags{prevHead: headFile, prevKeys: s.E3.Pins()})
+	if err != nil || d == nil || d.FromSize != 4 || d.FromAlg != "blake3" || d.ToEpoch != logepoch.FirstSHA256Epoch || d.ToAlg != "sha-256" {
 		t.Fatalf("transition data: %+v, %v", d, err)
 	}
 	for name, f := range map[string]initEpochFlags{
@@ -51,11 +58,11 @@ func TestInitTransition(t *testing.T) {
 		"wrong previous key":    {prevHead: headFile, prevKeys: s.E4.Pins()},
 		"both head and no-prev": {prevHead: headFile, prevKeys: s.E3.Pins(), noPrev: true},
 	} {
-		if _, err := initTransition(epochsim.Epoch4, f); err == nil {
+		if _, err := initTransition(epochsim.Epoch6, f); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
-	if d, err := initTransition(epochsim.Epoch4, initEpochFlags{noPrev: true}); err != nil || d != nil {
+	if d, err := initTransition(epochsim.Epoch6, initEpochFlags{noPrev: true}); err != nil || d != nil {
 		t.Fatalf("--no-prev-epoch: %v, %v", d, err)
 	}
 	if _, err := initTransition(store.Legacy, initEpochFlags{prevHead: headFile}); err == nil {
@@ -122,13 +129,13 @@ func testEpochPrepareSignVerify(t *testing.T, alg string) {
 	}
 	out.Reset()
 	if rc := epochSign([]string{"--key", keyFile, bundle}, &out, &errb); rc != 2 {
-		t.Fatalf("signed the Epoch 4 transition without rotating the operator key: rc %d", rc)
+		t.Fatalf("signed the Epoch 6 transition without rotating the operator key: rc %d", rc)
 	}
 	newKeys := []string{"--new-key", filepath.Join(newDir, signer.OperatorEd25519Seed), "--new-pq-key", filepath.Join(newDir, signer.OperatorMLDSA87Seed)}
 	if rc := epochSign(append(append([]string{"--key", keyFile}, newKeys...), bundle), &out, &errb); rc != 0 {
 		t.Fatalf("sign: rc %d %s", rc, errb.String())
 	}
-	if !strings.Contains(out.String(), "from epoch 3 (blake3, 5 records") || !strings.Contains(out.String(), "new operator keys") {
+	if !strings.Contains(out.String(), "from epoch 5 (blake3, 5 records") || !strings.Contains(out.String(), "new operator keys") {
 		t.Fatalf("sign did not show what it signs: %s", out.String())
 	}
 	out.Reset()
@@ -164,7 +171,7 @@ func testEpochPrepareSignVerify(t *testing.T, alg string) {
 	}
 	x, _ := logepoch.ParseBundle(b)
 	if x.Record.To.SignerKey != s.E4.Hex() || x.Record.To.PQSignerKey == "" || x.Record.To.Alg != alg {
-		t.Fatal("bundle does not name the epoch 4 keys and profile")
+		t.Fatal("bundle does not name the epoch 6 keys and profile")
 	}
 }
 
