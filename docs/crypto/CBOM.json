@@ -1281,6 +1281,11 @@
             "additionalContext": "sha256.New"
           },
           {
+            "location": "internal/anchorpolicy/policy.go",
+            "line": 136,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
             "location": "internal/death/chain.go",
             "line": 37,
             "additionalContext": "sha256.Size"
@@ -1377,22 +1382,17 @@
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 107,
+            "line": 108,
             "additionalContext": "sha256.Sum256"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 168,
+            "line": 169,
             "additionalContext": "sha256.Sum256"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 320,
-            "additionalContext": "sha256.Sum256"
-          },
-          {
-            "location": "internal/pilot/rekor/rekor.go",
-            "line": 426,
+            "line": 321,
             "additionalContext": "sha256.Sum256"
           },
           {
@@ -1402,17 +1402,22 @@
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 458,
+            "line": 428,
             "additionalContext": "sha256.Sum256"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 464,
+            "line": 459,
             "additionalContext": "sha256.Sum256"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 472,
+            "line": 465,
+            "additionalContext": "sha256.Sum256"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 473,
             "additionalContext": "sha256.Sum256"
           },
           {
@@ -1483,7 +1488,7 @@
         },
         {
           "name": "kiss:occurrences",
-          "value": "39"
+          "value": "40"
         }
       ],
       "type": "cryptographic-asset"
@@ -1509,6 +1514,11 @@
       },
       "evidence": {
         "occurrences": [
+          {
+            "location": "internal/anchorpolicy/policy.go",
+            "line": 139,
+            "additionalContext": "sha512.Sum384"
+          },
           {
             "location": "internal/merkle/alg.go",
             "line": 124,
@@ -1552,7 +1562,7 @@
         },
         {
           "name": "kiss:occurrences",
-          "value": "5"
+          "value": "6"
         }
       ],
       "type": "cryptographic-asset"
@@ -1708,122 +1718,122 @@
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 111,
-            "additionalContext": "ecdsa.PublicKey"
-          },
-          {
-            "location": "internal/pilot/rekor/rekor.go",
-            "line": 120,
+            "line": 112,
             "additionalContext": "ecdsa.PublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
             "line": 121,
+            "additionalContext": "ecdsa.PublicKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 122,
             "additionalContext": "elliptic.P256"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 128,
-            "additionalContext": "ecdsa.PrivateKey"
-          },
-          {
-            "location": "internal/pilot/rekor/rekor.go",
-            "line": 137,
+            "line": 129,
             "additionalContext": "ecdsa.PrivateKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
             "line": 138,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 139,
             "additionalContext": "elliptic.P256"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 146,
+            "line": 147,
             "additionalContext": "ecdsa.GenerateKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 146,
+            "line": 147,
             "additionalContext": "elliptic.P256"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 163,
+            "line": 164,
             "additionalContext": "ecdsa.PublicKey"
-          },
-          {
-            "location": "internal/pilot/rekor/rekor.go",
-            "line": 173,
-            "additionalContext": "ecdsa.PrivateKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
             "line": 174,
-            "additionalContext": "ecdsa.SignASN1"
-          },
-          {
-            "location": "internal/pilot/rekor/rekor.go",
-            "line": 200,
             "additionalContext": "ecdsa.PrivateKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 293,
+            "line": 175,
+            "additionalContext": "ecdsa.SignASN1"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 201,
+            "additionalContext": "ecdsa.PrivateKey"
+          },
+          {
+            "location": "internal/pilot/rekor/rekor.go",
+            "line": 294,
             "additionalContext": "ecdsa.PublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 321,
+            "line": 322,
             "additionalContext": "ecdsa.VerifyASN1"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 366,
+            "line": 367,
             "additionalContext": "ecdsa.PublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 394,
+            "line": 395,
             "additionalContext": "ecdsa.PublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 444,
+            "line": 445,
             "additionalContext": "ecdsa.VerifyASN1"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 456,
+            "line": 457,
             "additionalContext": "ecdsa.PrivateKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 459,
+            "line": 460,
             "additionalContext": "ecdsa.SignASN1"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 469,
+            "line": 470,
             "additionalContext": "ecdsa.PrivateKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 473,
+            "line": 474,
             "additionalContext": "ecdsa.SignASN1"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 524,
+            "line": 525,
             "additionalContext": "ecdsa.PublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 569,
+            "line": 570,
             "additionalContext": "ecdsa.PublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 592,
+            "line": 593,
             "additionalContext": "ecdsa.VerifyASN1"
           },
           {
@@ -2091,22 +2101,22 @@
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 146,
+            "line": 147,
             "additionalContext": "rand.Reader"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 174,
+            "line": 175,
             "additionalContext": "rand.Reader"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 459,
+            "line": 460,
             "additionalContext": "rand.Reader"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 473,
+            "line": 474,
             "additionalContext": "rand.Reader"
           },
           {
@@ -2240,47 +2250,47 @@
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 116,
+            "line": 117,
             "additionalContext": "x509.ParsePKIXPublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 133,
+            "line": 134,
             "additionalContext": "x509.ParsePKCS8PrivateKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 150,
+            "line": 151,
             "additionalContext": "x509.MarshalPKCS8PrivateKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 154,
+            "line": 155,
             "additionalContext": "x509.MarshalPKIXPublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 164,
+            "line": 165,
             "additionalContext": "x509.MarshalPKIXPublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 178,
+            "line": 179,
             "additionalContext": "x509.MarshalPKIXPublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 422,
+            "line": 423,
             "additionalContext": "x509.MarshalPKIXPublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 463,
+            "line": 464,
             "additionalContext": "x509.MarshalPKIXPublicKey"
           },
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 528,
+            "line": 529,
             "additionalContext": "x509.MarshalPKIXPublicKey"
           }
         ]
@@ -2495,7 +2505,7 @@
         "occurrences": [
           {
             "location": "internal/pilot/rekor/rekor.go",
-            "line": 145,
+            "line": 146,
             "additionalContext": "defines GenerateKey"
           }
         ]
@@ -2561,7 +2571,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:78a5fd5c-f762-5604-8e92-0337e23b01b0",
+  "serialNumber": "urn:uuid:9b334f8e-f7f7-5e9b-9a6d-dad3113682ac",
   "specVersion": "1.6",
   "version": 1
 }
