@@ -136,13 +136,23 @@ Observed 2026-12-02 from the LAB:
 
 None of these were changed: they are host and configuration changes for Chris.
 
-## Rekor (open decision)
+## Rekor anchoring (decided 2026-12-04)
 
-`rekor.WitnessHeadDigest` still anchors only sha-256-profile heads; a sha-384 head is refused (tested). The original WP-1 rule was "anchor the SHA-256 head only". With a sha-384 profile there are two ways to anchor, and choosing is Chris's call:
-- (a) Rekor `hashedrekord` with `sha384`;
-- (b) SHA-256 of the head's signed input, as now.
+**Policy (`internal/anchorpolicy`):**
+- A sha-256-profile head may be anchored to a public Rekor, over SHA-256 of its v2 signed input (`rekor.WitnessHeadDigest`).
+- A sha-384-profile head goes to the second witness (D13) by default.
+- `anchor_public_sha384` in the witness config (default **off**) allows public anchoring of sha-384 heads, as a `hashedrekord` with algorithm `sha384` over SHA-384 of the signed input.
+- **Hard rule:** a sha-384 head is never anchored by a SHA-256 digest. `Decide` never produces one; `CheckDigest`, which every uploader must call, refuses one; `rekor.WitnessHeadDigest` refuses sha-384 heads. Tests cover all three.
+- Legacy (BLAKE3) heads are never anchored.
 
-Either way the anchor signature is ECDSA P-256 (Rekor's and ours), which is not post-quantum.
+**Staging test (2026-12-04), Sigstore Rekor staging `rekor.sigstage.dev`, not production:**
+- One `hashedrekord` v0.0.1 entry, algorithm `sha384`, over a throwaway random digest, signed with a throwaway ECDSA P-384 key: **accepted** (HTTP 201). UUID `71d46696179fcd5ddef08d0e6a3a0f8f75900e884915a25104fa4d60477e147481970616feef0ec4`, global log index 57193948.
+- The stored entry keeps `"algorithm": "sha384"` and the 48-byte digest.
+- End to end, checked independently of Rekor's client: the RFC 6962 inclusion proof reaches the checkpoint root (tree size 25,511,537); the signed entry timestamp and the checkpoint signature verify under the staging log key; the log ID is SHA-256 of that key.
+- Negative control: a P-384 signature over a different SHA-384 digest is **rejected** (HTTP 400, "invalid signature"). Staging verifies the signature against the sha384 digest; it does not just store it.
+- Not tested: production Rekor (never contacted). Rekor's own key and checkpoints are ECDSA P-256 and its tree is SHA-256, so a public anchor is not post-quantum whatever the entry's digest.
+
+**Gap: D13 cannot cosign sha-384 heads today.** D13's witness B is unmodified omniwitness (pinned `v0.0.0-20261125093440-4aa9dadc1f0b`), and it checks consistency proofs with the RFC 6962 SHA-256 hasher only (`witness/witness.go:321`). The first sha-384 checkpoint it sees needs no proof and could be cosigned; every later one needs a SHA-256 consistency proof and fails. Delivering sha-384 heads to D13 needs a decision: a kiss-native verifier on D13 that understands both profiles, or the LAB mirror's existing verification counted as the second witness. Until then the policy routes them to D13, and nothing delivers them.
 
 ## Not changed, and why
 
