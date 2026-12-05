@@ -25,7 +25,7 @@ func cmdVerifyLeaves(args []string, stdout, stderr io.Writer) int {
 	leavesPath := fs.String("leaves", "", "leaf feed file (consecutive leaf hashes: 32 bytes, 48 for sha-384)")
 	size := fs.Uint64("size", 0, "tree size from the signed head")
 	rootHex := fs.String("root", "", "hex Merkle root from the signed head")
-	algName := fs.String("alg", "", `the head's tree algorithm: "sha-256" or "sha-384" (Epoch 4 on), or "blake3"; empty: legacy blake3`)
+	algName := fs.String("alg", "", `the head's tree algorithm: "sha-256" or "sha-384" (Epoch 6 on), or "blake3"; empty: legacy blake3`)
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -70,7 +70,7 @@ func cmdVerifyLeaves(args []string, stdout, stderr io.Writer) int {
 // that existed before --alg; it is said on stderr so it is never silent.
 func leafAlg(name string, stderr io.Writer) (merkle.Alg, error) {
 	if name == "" {
-		fmt.Fprintln(stderr, "NOTE  --alg not given: treating the feed as a legacy (epoch ≤3) BLAKE3 tree; pass --alg sha-256 or sha-384 for Epoch 4 and later")
+		fmt.Fprintln(stderr, "NOTE  --alg not given: treating the feed as a legacy (epoch ≤3) BLAKE3 tree; pass --alg sha-256 or sha-384 for Epoch 6 and later")
 		return merkle.BLAKE3, nil
 	}
 	return merkle.ParseAlg(name)

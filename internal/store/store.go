@@ -6,8 +6,8 @@
 // tampering with the tree head itself, and an ed25519 signature when a signer
 // is configured.
 //
-// A log has fixed epoch parameters (Params): legacy logs (epochs 1–3) hash
-// with BLAKE3 and keep the original head format; from Epoch 4 the tree is
+// A log has fixed epoch parameters (Params): legacy logs (epochs 1–5) hash
+// with BLAKE3 and keep the original head format; from Epoch 6 the tree is
 // SHA-256, and the head records its epoch and algorithm and is signed and
 // MAC'd over them (HMAC-SHA-256). See pkg/logepoch.
 //
@@ -82,9 +82,9 @@ var ErrUnexpectedSigner = errors.New("tree head signed by a key that is neither 
 var ErrHeadNotSigned = errors.New("tree head is not signed")
 
 // TreeHead is the Merkle log head stored at tree-head.json. Legacy heads
-// (epochs 1–3) have no v, epoch or alg and are byte-for-byte the original
+// (epochs 1–5) have no v, epoch or alg and are byte-for-byte the original
 // format: root is BLAKE3, mac is BLAKE3-keyed(machineKey, size_be8 || root),
-// sig is Ed25519 over size_be8 || root. From Epoch 4 (v 2) root is SHA-256,
+// sig is Ed25519 over size_be8 || root. From Epoch 6 (v 2) root is SHA-256,
 // and mac and sig cover logepoch.SigInputV2 (epoch, alg, size, root); mac is
 // HMAC-SHA-256 with the machine key.
 type TreeHead = logepoch.Head
@@ -119,7 +119,7 @@ type Store struct {
 // the stored tree head. Returns an error if integrity fails.
 //
 // Open is for legacy logs (Params Legacy): it refuses a log whose head
-// records an epoch (ErrEpochMismatch). Use OpenEpoch for Epoch 4 and later.
+// records an epoch (ErrEpochMismatch). Use OpenEpoch for Epoch 6 and later.
 func Open(dir string, key []byte, s signer.Signer) (*Store, error) {
 	return OpenTrusting(dir, key, s, nil)
 }
@@ -135,17 +135,17 @@ func OpenTrusting(dir string, key []byte, s signer.Signer, trusted []ed25519.Pub
 // OpenEpoch is OpenTrusting for a log with declared parameters p. A new
 // (empty) log is created with p; an existing log must already have p
 // (ErrEpochMismatch otherwise). p is checked first: BLAKE3 only for
-// epochs ≤3, SHA-256 from Epoch 4.
+// epochs ≤3, SHA-256 from Epoch 6.
 func OpenEpoch(dir string, key []byte, s signer.Signer, trusted []ed25519.PublicKey, p Params) (*Store, error) {
 	return OpenEpochKeys(dir, key, s, logepoch.EdPins(trusted), p)
 }
 
-// ErrNeedHybridSigner: an Epoch 4 log signs every head with Ed25519 and
+// ErrNeedHybridSigner: an Epoch 6 log signs every head with Ed25519 and
 // ML-DSA-87, so a signer for it must also be a signer.PQ (signer.Hybrid).
-var ErrNeedHybridSigner = errors.New("store: an Epoch 4 log is signed with Ed25519 and ML-DSA-87: the signer has no ML-DSA-87 key")
+var ErrNeedHybridSigner = errors.New("store: an Epoch 6 log is signed with Ed25519 and ML-DSA-87: the signer has no ML-DSA-87 key")
 
 // OpenEpochKeys is OpenEpoch with trusted keys that may include ML-DSA-87
-// keys (for an Epoch 4 head signed by a key other than s). For an Epoch 4
+// keys (for an Epoch 6 head signed by a key other than s). For an Epoch 6
 // log a non-nil s must be hybrid (ErrNeedHybridSigner).
 func OpenEpochKeys(dir string, key []byte, s signer.Signer, trusted logepoch.Pins, p Params) (*Store, error) {
 	if err := p.Check(); err != nil {
@@ -174,7 +174,7 @@ func OpenPinned(dir string, key []byte, pinned []ed25519.PublicKey) (*Store, err
 }
 
 // OpenPinnedKeys is OpenPinned with pins that may include ML-DSA-87 keys. An
-// Epoch 4 log opened with Ed25519 pins only does not verify: its heads need
+// Epoch 6 log opened with Ed25519 pins only does not verify: its heads need
 // both keys pinned.
 func OpenPinnedKeys(dir string, key []byte, pinned logepoch.Pins) (*Store, error) {
 	v, err := readCommitted(dir, key, pinned)
@@ -270,7 +270,7 @@ func openStore(dir string, key []byte, s signer.Signer, trusted, pinned logepoch
 		return nil, err
 	}
 	// The stored head records the log's parameters (a v1 head: legacy). They
-	// must be the declared ones before any leaf is hashed: hashing an Epoch 4
+	// must be the declared ones before any leaf is hashed: hashing an Epoch 6
 	// log with BLAKE3, or the reverse, would only show up as a root mismatch.
 	if h, err := readStoredHead(dir); err == nil {
 		got, err := HeadParams(h)
@@ -741,7 +741,7 @@ func writeTreeHead(dir string, key []byte, s signer.Signer, p Params, leaves []m
 		head.Signature = hex.EncodeToString(sig)
 		head.SignerKey = hex.EncodeToString(s.PublicKey())
 		if !p.legacy() {
-			// Epoch 4: both signatures, over the same message, or none.
+			// Epoch 6: both signatures, over the same message, or none.
 			pq, ok := s.(signer.PQ)
 			if !ok {
 				return ErrNeedHybridSigner
@@ -798,7 +798,7 @@ func verifyTreeHead(dir string, key []byte, s signer.Signer, trusted, pinned log
 }
 
 // checkTreeHead checks head against leaves: root, size, MAC, and signature
-// (with the signer rules of verifyTreeHead). An Epoch 4 head's signature is
+// (with the signer rules of verifyTreeHead). An Epoch 6 head's signature is
 // two signatures, Ed25519 and ML-DSA-87; each signer key passes the same
 // rule (pinned, or this witness's own or trusted), and both must verify.
 func checkTreeHead(head TreeHead, key []byte, s signer.Signer, trusted, pinned logepoch.Pins, leaves []merkle.Hash) (verifyErr error) {

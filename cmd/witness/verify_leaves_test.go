@@ -48,7 +48,7 @@ func TestCmdVerifyLeaves(t *testing.T) {
 	}
 }
 
-// Both Epoch 4 profiles: a sha-384 feed has 48-byte leaves and a 48-byte root;
+// Both Epoch 6 profiles: a sha-384 feed has 48-byte leaves and a 48-byte root;
 // read under the wrong --alg it does not verify.
 func TestCmdVerifyLeavesProfiles(t *testing.T) {
 	for _, a := range []merkle.Alg{merkle.SHA256, merkle.SHA384} {

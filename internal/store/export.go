@@ -132,7 +132,7 @@ type VerifyResult struct {
 // VerifyExport checks an export with nothing but public data:
 //
 //   - the root recomputed from LeafHashes, under the algorithm the head
-//     declares (BLAKE3 for a legacy head, SHA-256 from Epoch 4), equals
+//     declares (BLAKE3 for a legacy head, SHA-256 from Epoch 6), equals
 //     Head.Root, and Head.Size matches;
 //   - Head is signed by one of pins (at least one pin is required: an export
 //     that verifies against the key it names itself proves nothing);
@@ -202,7 +202,7 @@ func VerifyExport(x Export, pins logepoch.Pins, priors []TreeHead) (VerifyResult
 
 // verifyHeadSignature checks h's format, and its signature over its own
 // signed input under pins: Ed25519 for a legacy head; Ed25519 and
-// ML-DSA-87, both, for an Epoch 4 head. root is the root the caller holds
+// ML-DSA-87, both, for an Epoch 6 head. root is the root the caller holds
 // for h (recomputed, or decoded from h).
 func verifyHeadSignature(h TreeHead, root []byte, pins logepoch.Pins) error {
 	if h.Size == 0 {

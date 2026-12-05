@@ -43,7 +43,7 @@ func Downtime(last store.Entry, hasLast bool, now time.Time, alertAfter time.Dur
 	if gap < 0 {
 		gap = 0 // clock went backwards; recorded as zero, the timestamps tell the rest
 	}
-	// Genesis is record 1, or record 2 from Epoch 4, where record 1 is the
+	// Genesis is record 1, or record 2 from Epoch 6, where record 1 is the
 	// epoch_transition record `witness init` writes first (pkg/logepoch).
 	afterInit := last.Event == GenesisEvent && (last.Seq == 1 || last.Seq == 2 && last.Source == "witness-init")
 	clean := (last.Level == "DEATH" && last.Event == CleanStopEvent) || afterInit

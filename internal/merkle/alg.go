@@ -15,18 +15,18 @@ import (
 type Alg uint8
 
 const (
-	// BLAKE3 is the legacy Witness log hash (epochs 1–3). It is kept so those
+	// BLAKE3 is the legacy Witness log hash (epochs 1–5). It is kept so those
 	// logs stay verifiable; no new log uses it (docs/poc/WP1-HASH-DECISION.md).
 	BLAKE3 Alg = iota + 1
 	// SHA256 is RFC 6962 SHA-256, the evidence-tree hash of the Proof-of-Control
 	// draft (ov-poc-standard 54a7bc6, schema/canonicalization.md "The leaf and
 	// the tree": leaf = SHA-256(0x00 || data), node = SHA-256(0x01 || l || r)),
 	// and the "sha-256" entry of its hash-alg registry (poc-evidence.cddl:54).
-	// Used from Epoch 4: the default profile.
+	// Used from Epoch 6: the default profile.
 	SHA256
 	// SHA384 is the same RFC 6962 tree over SHA-384 (FIPS 180-4), 48-byte
 	// hashes: the CNSA 2.0 profile ("sha-384", poc-evidence.cddl:54). A log
-	// chooses it at init, from Epoch 4; docs/crypto/CNSA2.md.
+	// chooses it at init, from Epoch 6; docs/crypto/CNSA2.md.
 	SHA384
 )
 

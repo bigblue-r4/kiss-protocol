@@ -10,7 +10,7 @@ Generated at the head of PR #87 (CNSA 2.0 amendment). Occurrence counts move wit
 
 | Asset | Type | Occurrences | Quantum-vulnerable | CNSA 2.0 |
 |---|---|---|---|---|
-| Ed25519 | algorithm | 164 in 35 files | yes | ML-DSA-87; from Epoch 4 every tree head and transition record also carries ML-DSA-87 and both are required (hybrid) |
+| Ed25519 | algorithm | 164 in 35 files | yes | ML-DSA-87; from Epoch 6 every tree head and transition record also carries ML-DSA-87 and both are required (hybrid) |
 | ML-DSA-87 | algorithm | 67 in 12 files | no | is the CNSA 2.0 signature |
 | SHA-256 | algorithm | 39 in 23 files | partial | SHA-384 (the sha-384 profile for the Witness tree; C2SP checkpoints and the PoC draft fix SHA-256) |
 | SHA-384 | algorithm | 5 in 4 files | no | is the CNSA 2.0 hash |
@@ -22,9 +22,9 @@ Generated at the head of PR #87 (CNSA 2.0 amendment). Occurrence counts move wit
 | OS CSPRNG (crypto/rand, getrandom(2)) | algorithm | 25 in 16 files | n/a | n/a |
 | constant-time comparison | algorithm | 1 in 1 files | n/a | n/a |
 | TLS 1.2/1.3 (Go crypto/tls defaults) | protocol | 12 in 3 files | partial | SecP384r1MLKEM1024 first (ML-KEM-1024) and ML-DSA certificates; today hybrid ML-KEM-768 is negotiated with peers that support it |
-| Witness tree-head key (Ed25519) | related-crypto-material | 2 in 1 files | yes | paired with the ML-DSA-87 key from Epoch 4 |
+| Witness tree-head key (Ed25519) | related-crypto-material | 2 in 1 files | yes | paired with the ML-DSA-87 key from Epoch 6 |
 | Witness tree-head key (ML-DSA-87) | related-crypto-material | 1 in 1 files | no | is CNSA 2.0 |
-| Operator keys (Ed25519; from Epoch 4 Ed25519 + ML-DSA-87) | related-crypto-material | 2 in 1 files | yes (until the rotation) | the rotated set's ML-DSA-87 half |
+| Operator keys (Ed25519; from Epoch 6 Ed25519 + ML-DSA-87) | related-crypto-material | 2 in 1 files | yes (until the rotation) | the rotated set's ML-DSA-87 half |
 | Machine log key (AES-256, also the head MAC key) | related-crypto-material | 1 in 1 files | partial (derived from a non-secret input) | AES-256 is CNSA 2.0; the derivation input should be a real secret |
 | Rekor anchor key (ECDSA P-256) | related-crypto-material | 1 in 1 files | yes | ML-DSA-87 when a transparency log accepts it |
 

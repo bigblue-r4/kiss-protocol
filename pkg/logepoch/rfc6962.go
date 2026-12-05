@@ -8,7 +8,7 @@ import (
 	"hash"
 )
 
-// The Epoch 4 tree, as an off-host verifier needs it: RFC 6962 leaf hashing
+// The Epoch 6 tree, as an off-host verifier needs it: RFC 6962 leaf hashing
 // and inclusion-proof verification over SHA-256 or SHA-384, written here so
 // this package needs nothing outside the standard library to check record 0
 // of a new epoch. (internal/merkle is the witness's own tree code; its tests
@@ -26,7 +26,7 @@ func hasher(alg string) func() hash.Hash {
 	return nil
 }
 
-// LeafHash is the RFC 6962 leaf hash of data under an Epoch 4 algorithm.
+// LeafHash is the RFC 6962 leaf hash of data under an Epoch 6 algorithm.
 func LeafHash(alg string, data []byte) ([]byte, error) {
 	nh := hasher(alg)
 	if nh == nil {
@@ -47,7 +47,7 @@ func nodeHash(nh func() hash.Hash, l, r []byte) []byte {
 }
 
 // VerifyInclusion checks an RFC 6962 inclusion proof (RFC 9162 §2.1.3.2) of
-// leaf at index in a tree of size with root, under an Epoch 4 algorithm.
+// leaf at index in a tree of size with root, under an Epoch 6 algorithm.
 // Every hash must have the algorithm's length.
 func VerifyInclusion(alg string, root, leaf []byte, index, size uint64, proof [][]byte) error {
 	nh := hasher(alg)

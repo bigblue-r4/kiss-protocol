@@ -62,7 +62,7 @@ func under(pkg, prefix string) bool {
 //     depend on the standard library only (and on each other), with one
 //     named exception: filippo.io/mldsa, the standard library's own FIPS 204
 //     ML-DSA code published as a module until crypto/mldsa ships (Go 1.27),
-//     for the ML-DSA-87 half of Epoch 4 signatures (docs/crypto/CNSA2.md).
+//     for the ML-DSA-87 half of Epoch 6 signatures (docs/crypto/CNSA2.md).
 func TestImportBoundaries(t *testing.T) {
 	deps := listDeps(t)
 	if _, ok := deps[module+"/cmd/witness"]; !ok {

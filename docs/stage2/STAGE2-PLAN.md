@@ -37,7 +37,7 @@ Branch `stage2/pilot`. Everything below was run on the development workstation u
 | Docker Compose | **Written, not run** | `pilot/compose.yaml`, `pilot/Dockerfile`. No Docker on the development workstation. `pilot/demo.sh` runs the same topology and is tested |
 | Shadow mode | **Done, by construction** | The adapter is a sink with no Cloudflare credential and no outbound request |
 | Completeness limits and trust boundaries disclosed | **Done** | In every report (disclosures, completeness section, witness independence); `THREAT-MODEL.md` |
-| Adversarial regression tests | **Done** | 50 cases (`harborlight-adversarial`, also `go test`): 29 for the pilot log (2 pinned known limits) and 21 for the Witness log's Epoch 3 → 4 transition (WP-1 and its CNSA 2.0 amendment), each run on both hash profiles, plus adapter, interop and Rekor tests |
+| Adversarial regression tests | **Done** | 50 cases (`harborlight-adversarial`, also `go test`): 29 for the pilot log (2 pinned known limits) and 21 for the Witness log's Epoch 5 → 6 transition (WP-1 and its CNSA 2.0 amendment), each run on both hash profiles, plus adapter, interop and Rekor tests |
 | Lucid kept inside the research harness | **Done** | No pilot component references it |
 | Exportable verification report | **Done** | `--report` (single-file HTML, no scripts) and `--json` |
 | Costs, resources, maintenance | **Done (measured)** | `BENCHMARKS-AND-COST.md`. Prices are deliberately left as variables |
@@ -151,7 +151,7 @@ Each one is disclosed in the report instead.
 
 Recommendation: **SHA-256 for new pilot logs**, BLAKE3 kept for existing deployments. This avoids carrying two trees.
 
-**Decided 2026-12-01 (Chris): SHA-256 for the Witness log from Epoch 4**, with a signed transition record from Epoch 3 (WP-1, `docs/poc/WP1-HASH-DECISION.md` Option B). Implemented, not rolled out: `docs/epoch4-migration.md`.
+**Decided 2026-12-01 (Chris): SHA-256 for the Witness log from Epoch 6** (written "Epoch 4" on 2026-12-01; renumbered on 2026-12-04 because the live log is Epoch 5), with a signed transition record from Epoch 5 (WP-1, `docs/poc/WP1-HASH-DECISION.md` Option B). Implemented, not rolled out: `docs/epoch6-migration.md`.
 
 ## 4. Architecture
 

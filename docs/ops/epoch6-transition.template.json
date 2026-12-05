@@ -1,0 +1,28 @@
+{
+  "type": "kiss-epoch-transition/v1",
+  "from": {
+    "epoch": 5,
+    "alg": "blake3",
+    "size": "<FINAL EPOCH 5 SIZE, from the LAB mirror heads.jsonl>",
+    "root": "<FINAL EPOCH 5 ROOT, hex>",
+    "signer_key": "ec1e1c11efeee6e85c07310b899e3eea1877f5f3e059e0735330d865720dfbcc"
+  },
+  "to": {
+    "epoch": 6,
+    "alg": "<sha-256 | sha-384>",
+    "first_leaf": "<filled by witness epoch prepare>",
+    "signer_key": "<EPOCH 6 WITNESS Ed25519 KEY, hex>",
+    "pq_signer_key": "<EPOCH 6 WITNESS ML-DSA-87 KEY, hex (signing.mldsa87.pub)>"
+  },
+  "ts": "<filled by witness epoch prepare>",
+  "operator": {
+    "key": "<OLD OPERATOR Ed25519 KEY, hex (USB stick)>",
+    "sig": "<filled by witness epoch sign>"
+  },
+  "new_operator": {
+    "key": "<NEW OPERATOR Ed25519 KEY, hex (operator.ed25519.pub)>",
+    "sig": "<filled by witness epoch sign>",
+    "pq_key": "<NEW OPERATOR ML-DSA-87 KEY, hex (operator.mldsa87.pub)>",
+    "pq_sig": "<filled by witness epoch sign>"
+  }
+}
