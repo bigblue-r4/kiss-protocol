@@ -86,9 +86,10 @@ func Digest(checkpointBody []byte) [32]byte { return sha256.Sum256(checkpointBod
 // (Epoch 6 or later, v2) head. Legacy BLAKE3 heads are never anchored: a
 // public anchor must be over a tree any verifier can recompute with the
 // draft's registered algorithms (WP-1, docs/poc/WP1-HASH-DECISION.md).
-// A sha-384 (CNSA 2.0 profile) head is refused too, for now: how to anchor
-// it (Rekor's hashedrekord with sha384, or SHA-256 of the head as today) is
-// an open decision (docs/crypto/CNSA2.md).
+// A sha-384 (CNSA 2.0 profile) head is refused too: it is never anchored by
+// a SHA-256 digest. Where sha-384 heads go (the second witness by default,
+// or public Rekor as a SHA-384 hashedrekord when the config allows it) is
+// internal/anchorpolicy's decision (2026-12-04).
 var ErrNotSHA256Head = errors.New("rekor: only a SHA-256 Witness head (Epoch 6 or later) is anchored; legacy BLAKE3 heads are not")
 
 // WitnessHeadDigest is the artifact hash anchored for a Witness tree head:
