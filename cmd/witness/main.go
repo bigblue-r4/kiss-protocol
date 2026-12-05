@@ -140,7 +140,7 @@ Usage:
                                   Approve known drift (run 'witness accept' for help)
   witness audit [--max-lag N] [--pubkey HEX] Compare local Merkle log to transparency mirror
   witness epoch <prepare|sign|verify>
-                                  Join a new log epoch (SHA-256 from Epoch 4) to the
+                                  Join a new log epoch (SHA-256 from Epoch 6) to the
                                   previous one with a signed transition record
   witness version                 Print version
 
@@ -163,7 +163,7 @@ Do not run init as root if the service runs as the witness user: different users
 may see different executable paths and cause persistent false process drift.
 Existing genesis is not rewritten by installing an updated witness binary.
 
-A new epoch (Epoch 4 and later: log_epoch and log_hash_alg "sha-256" in the
+A new epoch (Epoch 6 and later: log_epoch and log_hash_alg "sha-256" in the
 config, and a new, empty primary_dir) needs the previous epoch's final head:
 
   --prev-head FILE    the previous epoch's final signed tree-head.json
@@ -171,7 +171,7 @@ config, and a new, empty primary_dir) needs the previous epoch's final head:
   --no-prev-epoch     a first deployment: no previous epoch to join
 
 With --prev-head, record 1 of the new log names that head (epoch_transition).
-Then start the witness and run 'witness epoch prepare' (docs/epoch4-migration.md).
+Then start the witness and run 'witness epoch prepare' (docs/epoch6-migration.md).
 `
 
 // ── init ─────────────────────────────────────────────────────────────────────
@@ -230,6 +230,16 @@ func cmdInit() {
 		fatal("init: %v", err)
 	}
 	fmt.Printf("[witness] Log: %s\n", params)
+	hybrid := params.Epoch >= logepoch.FirstSHA256Epoch
+	if hybrid {
+		// An Epoch 6 log signs every head with Ed25519 and ML-DSA-87. Its
+		// ML-DSA-87 key is made below, on this machine; a key left from an
+		// earlier epoch is never reused.
+		if _, err := os.Stat(filepath.Join(witnessDir(), signer.MLDSA87SeedFilename)); err == nil {
+			fatal("init: %s already holds an ML-DSA-87 key (%s): a new epoch starts with new keys. Move the previous epoch's keys aside, with its records, and run init again",
+				witnessDir(), signer.MLDSA87SeedFilename)
+		}
+	}
 	extra := genesis.Watch{Files: cfg.WatchFiles, Dirs: cfg.WatchDirs}
 	for _, p := range append(append([]string(nil), extra.Files...), extra.Dirs...) {
 		// A typo here would silently leave the path unwatched for the whole log.
@@ -337,6 +347,14 @@ func cmdInit() {
 		fatal("write genesis log entry: %v", err)
 	}
 	_ = s.Close()
+	if hybrid {
+		pq, err := signer.CreateMLDSA87(witnessDir())
+		if err != nil {
+			fatal("init: %v", err)
+		}
+		fmt.Printf("  ML-DSA-87  : new key %s, from the OS random source → %s (pin %s)\n",
+			logepoch.KeyID(pq.PQPublicKey()), filepath.Join(witnessDir(), signer.MLDSA87SeedFilename), filepath.Join(witnessDir(), signer.MLDSA87PubFilename))
+	}
 
 	plCfg := pipelock.DefaultConfig(cfg.PrimaryDir)
 	if err := plCfg.WriteConfig(); err != nil {
@@ -395,6 +413,15 @@ func cmdStart() {
 	capsErr := sandbox.DropAmbientCaps()
 
 	signerInst := resolveSigner(devMode, cfg.Signer, witnessDir())
+	if p := logParams(cfg); p.Epoch >= logepoch.FirstSHA256Epoch && signerInst != nil {
+		// Epoch 6: every head is signed with Ed25519 (the configured signer)
+		// and ML-DSA-87 (always a key file: no supported token holds one).
+		pq, err := signer.LoadMLDSA87(witnessDir())
+		if err != nil {
+			fatal("%v", err)
+		}
+		signerInst = signer.NewHybrid(signerInst, pq)
+	}
 	checkSoulSignature(soul.Path(), devMode)
 
 	snapEncBytes, err := os.ReadFile(filepath.Join(cfg.PrimaryDir, "genesis.enc"))

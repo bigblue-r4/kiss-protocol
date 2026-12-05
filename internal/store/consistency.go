@@ -1,10 +1,10 @@
 package store
 
 import (
-	"crypto/ed25519"
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 
 	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
 )
@@ -31,7 +31,7 @@ type ConsistencyDoc struct {
 // in the log this store holds (for OpenPinned, the records its head covers).
 func (s *Store) ConsistencyProof(oldSize uint64) (ConsistencyDoc, error) {
 	s.mu.Lock()
-	leaves := append([][32]byte(nil), s.leaves...)
+	leaves := append([]merkle.Hash(nil), s.leaves...)
 	s.mu.Unlock()
 	return ConsistencyFromLeaves(s.p.Alg, leaves, oldSize)
 }
@@ -39,7 +39,7 @@ func (s *Store) ConsistencyProof(oldSize uint64) (ConsistencyDoc, error) {
 // ConsistencyFromLeaves builds the proof from leaf hashes alone (for example
 // a mirror's leaf feed), with no access to records or keys. alg is the log's
 // tree algorithm (the head's: Params.Alg, from HeadParams).
-func ConsistencyFromLeaves(alg merkle.Alg, leaves [][32]byte, oldSize uint64) (ConsistencyDoc, error) {
+func ConsistencyFromLeaves(alg merkle.Alg, leaves []merkle.Hash, oldSize uint64) (ConsistencyDoc, error) {
 	if !alg.Valid() {
 		return ConsistencyDoc{}, errors.New("store: consistency proof needs the log's hash algorithm")
 	}
@@ -69,11 +69,11 @@ func ConsistencyFromLeaves(alg merkle.Alg, leaves [][32]byte, oldSize uint64) (C
 // same epoch; the proof is checked under that epoch's algorithm. A proof
 // across an epoch boundary does not exist: use the transition record
 // (pkg/logepoch.VerifyTransition).
-func VerifyConsistency(oldHead, newHead TreeHead, d ConsistencyDoc, pins []ed25519.PublicKey) error {
+func VerifyConsistency(oldHead, newHead TreeHead, d ConsistencyDoc, pins logepoch.Pins) error {
 	if d.Format != ConsistencyFormat {
 		return fmt.Errorf("unknown consistency proof format %q", d.Format)
 	}
-	if len(pins) == 0 {
+	if len(pins.Ed25519) == 0 {
 		return errors.New("verify-consistency needs the signer's public key (--pubkey)")
 	}
 	if oldHead.Size == 0 {
@@ -84,20 +84,6 @@ func VerifyConsistency(oldHead, newHead TreeHead, d ConsistencyDoc, pins []ed255
 	}
 	if d.NewSize != newHead.Size || d.NewRoot != newHead.Root {
 		return errors.New("proof is for a different new head")
-	}
-	oldRoot, err := decodeHash(oldHead.Root)
-	if err != nil {
-		return fmt.Errorf("old head: %w", err)
-	}
-	newRoot, err := decodeHash(newHead.Root)
-	if err != nil {
-		return fmt.Errorf("new head: %w", err)
-	}
-	if err := verifyHeadSignature(oldHead, oldRoot, pins); err != nil {
-		return fmt.Errorf("old head: %w", err)
-	}
-	if err := verifyHeadSignature(newHead, newRoot, pins); err != nil {
-		return fmt.Errorf("new head: %w", err)
 	}
 	op, err := HeadParams(oldHead)
 	if err != nil {
@@ -110,12 +96,26 @@ func VerifyConsistency(oldHead, newHead TreeHead, d ConsistencyDoc, pins []ed255
 	if op != np {
 		return fmt.Errorf("%w: old head is %s, new head is %s: heads of different epochs are joined by a transition record, not a consistency proof", ErrEpochMismatch, op, np)
 	}
+	oldRoot, err := decodeHash(op.Alg, oldHead.Root)
+	if err != nil {
+		return fmt.Errorf("old head: %w", err)
+	}
+	newRoot, err := decodeHash(np.Alg, newHead.Root)
+	if err != nil {
+		return fmt.Errorf("new head: %w", err)
+	}
+	if err := verifyHeadSignature(oldHead, oldRoot, pins); err != nil {
+		return fmt.Errorf("old head: %w", err)
+	}
+	if err := verifyHeadSignature(newHead, newRoot, pins); err != nil {
+		return fmt.Errorf("new head: %w", err)
+	}
 	if newHead.Size < oldHead.Size {
 		return fmt.Errorf("%w: new head (size %d) is shorter than old head (size %d): log truncated or rolled back", ErrInconsistent, newHead.Size, oldHead.Size)
 	}
-	p := merkle.ConsistencyProof{OldSize: d.OldSize, NewSize: d.NewSize, Path: make([][32]byte, len(d.Path))}
+	p := merkle.ConsistencyProof{OldSize: d.OldSize, NewSize: d.NewSize, Path: make([]merkle.Hash, len(d.Path))}
 	for i, h := range d.Path {
-		if p.Path[i], err = decodeHash(h); err != nil {
+		if p.Path[i], err = decodeHash(np.Alg, h); err != nil {
 			return fmt.Errorf("proof path %d: %w", i, err)
 		}
 	}
@@ -125,12 +125,11 @@ func VerifyConsistency(oldHead, newHead TreeHead, d ConsistencyDoc, pins []ed255
 	return nil
 }
 
-func decodeHash(s string) ([32]byte, error) {
-	var h [32]byte
+// decodeHash decodes one hash of alg.
+func decodeHash(alg merkle.Alg, s string) (merkle.Hash, error) {
 	b, err := hex.DecodeString(s)
-	if err != nil || len(b) != 32 {
-		return h, errors.New("malformed hash (want 64 hex characters)")
+	if err != nil || len(b) != alg.Size() {
+		return nil, fmt.Errorf("malformed hash (want %d hex characters)", 2*alg.Size())
 	}
-	copy(h[:], b)
-	return h, nil
+	return b, nil
 }

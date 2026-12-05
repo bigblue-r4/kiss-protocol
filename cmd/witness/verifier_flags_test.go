@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/hex"
 	"encoding/json"
+	"filippo.io/mldsa"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -26,15 +27,33 @@ func TestParseVerifierPins(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(pins) != 4 || hex.EncodeToString(pins[0]) != a || hex.EncodeToString(pins[1]) != b || hex.EncodeToString(pins[2]) != a || hex.EncodeToString(pins[3]) != b {
-		t.Fatalf("pins: %x", pins)
+	ed := pins.Ed25519
+	if len(ed) != 4 || len(pins.MLDSA87) != 0 || hex.EncodeToString(ed[0]) != a || hex.EncodeToString(ed[1]) != b || hex.EncodeToString(ed[2]) != a || hex.EncodeToString(ed[3]) != b {
+		t.Fatalf("pins: %x", ed)
 	}
 	if !reflect.DeepEqual(rest, []string{"3", "--max-lag", "50"}) {
 		t.Fatal(rest)
 	}
 	pins, rest, err = parseVerifierPins([]string{"0"})
-	if err != nil || len(pins) != 0 || !reflect.DeepEqual(rest, []string{"0"}) {
+	if err != nil || len(pins.Ed25519) != 0 || !reflect.DeepEqual(rest, []string{"0"}) {
 		t.Fatalf("%v %v %v", pins, rest, err)
+	}
+	// --pq-pubkey-file pins an ML-DSA-87 key, next to an Ed25519 key.
+	pk, err := mldsa.GenerateKey(mldsa.MLDSA87())
+	if err != nil {
+		t.Fatal(err)
+	}
+	pqFile := filepath.Join(t.TempDir(), "signing.mldsa87.pub")
+	_ = os.WriteFile(pqFile, []byte(hex.EncodeToString(pk.PublicKey().Bytes())+"\n"), 0o644)
+	pins, _, err = parseVerifierPins([]string{"--pubkey", a, "--pq-pubkey-file", pqFile})
+	if err != nil || len(pins.Ed25519) != 1 || len(pins.MLDSA87) != 1 || !pins.MLDSA87[0].Equal(pk.PublicKey()) {
+		t.Fatalf("pq pin: %v %v", pins, err)
+	}
+	if _, _, err := parseVerifierPins([]string{"--pq-pubkey-file", pqFile}); err == nil {
+		t.Fatal("an ML-DSA-87 pin without an Ed25519 pin accepted")
+	}
+	if _, _, err := parseVerifierPins([]string{"--pubkey", a, "--pq-pubkey-file", file}); err == nil {
+		t.Fatal("a non-ML-DSA-87 file accepted as --pq-pubkey-file")
 	}
 }
 
@@ -77,7 +96,7 @@ func TestRequireVerifierPins(t *testing.T) {
 		{"--require-pins", "--pubkey-file", file, "0"},
 	} {
 		pins, rest, err := parseVerifierPins(args)
-		if err != nil || len(pins) != 1 || !reflect.DeepEqual(rest, []string{"0"}) {
+		if err != nil || len(pins.Ed25519) != 1 || !reflect.DeepEqual(rest, []string{"0"}) {
 			t.Fatalf("%v: pins=%v rest=%v err=%v", args, pins, rest, err)
 		}
 	}

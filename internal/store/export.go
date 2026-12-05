@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"os"
 	"path/filepath"
 	"time"
@@ -97,7 +99,7 @@ func ExportDir(dir string, key []byte, f Filter) (Export, error) {
 			return Export{}, fmt.Errorf("tree head: %w", err)
 		}
 		entries = entries[:head.Size]
-		leaves := make([][32]byte, len(entries))
+		leaves := make([]merkle.Hash, len(entries))
 		for j, e := range entries {
 			leaves[j] = leafHash(p.Alg, e)
 		}
@@ -130,7 +132,7 @@ type VerifyResult struct {
 // VerifyExport checks an export with nothing but public data:
 //
 //   - the root recomputed from LeafHashes, under the algorithm the head
-//     declares (BLAKE3 for a legacy head, SHA-256 from Epoch 4), equals
+//     declares (BLAKE3 for a legacy head, SHA-256 from Epoch 6), equals
 //     Head.Root, and Head.Size matches;
 //   - Head is signed by one of pins (at least one pin is required: an export
 //     that verifies against the key it names itself proves nothing);
@@ -139,11 +141,11 @@ type VerifyResult struct {
 //     log: its root equals the root of the first prior.Size leaves. That is the
 //     append-only check: a log rewritten after a head left the host fails it.
 //     A prior head must be from the same epoch as Head.
-func VerifyExport(x Export, pins []ed25519.PublicKey, priors []TreeHead) (VerifyResult, error) {
+func VerifyExport(x Export, pins logepoch.Pins, priors []TreeHead) (VerifyResult, error) {
 	if x.Format != ExportFormat {
 		return VerifyResult{}, fmt.Errorf("unknown export format %q", x.Format)
 	}
-	if len(pins) == 0 {
+	if len(pins.Ed25519) == 0 {
 		return VerifyResult{}, errors.New("verify-export needs the signer's public key (--pubkey)")
 	}
 	if uint64(len(x.LeafHashes)) != x.Head.Size {
@@ -153,13 +155,13 @@ func VerifyExport(x Export, pins []ed25519.PublicKey, priors []TreeHead) (Verify
 	if err != nil {
 		return VerifyResult{}, fmt.Errorf("export head: %w", err)
 	}
-	leaves := make([][32]byte, len(x.LeafHashes))
+	leaves := make([]merkle.Hash, len(x.LeafHashes))
 	for i, h := range x.LeafHashes {
 		b, err := hex.DecodeString(h)
-		if err != nil || len(b) != 32 {
+		if err != nil || len(b) != p.Alg.Size() {
 			return VerifyResult{}, fmt.Errorf("leaf %d: malformed hash", i)
 		}
-		copy(leaves[i][:], b)
+		leaves[i] = b
 	}
 	root := p.Alg.Root(leaves)
 	if x.Head.Size == 0 {
@@ -175,7 +177,7 @@ func VerifyExport(x Export, pins []ed25519.PublicKey, priors []TreeHead) (Verify
 		if e.Seq == 0 || e.Seq > x.Head.Size {
 			return VerifyResult{}, fmt.Errorf("entry seq %d outside the log (size %d)", e.Seq, x.Head.Size)
 		}
-		if leafHash(p.Alg, e) != leaves[e.Seq-1] {
+		if !merkle.Equal(leafHash(p.Alg, e), leaves[e.Seq-1]) {
 			return VerifyResult{}, fmt.Errorf("entry seq %d does not match its leaf: altered after export", e.Seq)
 		}
 	}
@@ -199,27 +201,25 @@ func VerifyExport(x Export, pins []ed25519.PublicKey, priors []TreeHead) (Verify
 }
 
 // verifyHeadSignature checks h's format, and its signature over its own
-// signed input (legacy or v2) under one of pins.
-func verifyHeadSignature(h TreeHead, root [32]byte, pins []ed25519.PublicKey) error {
+// signed input under pins: Ed25519 for a legacy head; Ed25519 and
+// ML-DSA-87, both, for an Epoch 6 head. root is the root the caller holds
+// for h (recomputed, or decoded from h).
+func verifyHeadSignature(h TreeHead, root []byte, pins logepoch.Pins) error {
 	if h.Size == 0 {
 		return nil // an empty log has no head to sign
 	}
 	if err := h.CheckFormat(); err != nil {
 		return fmt.Errorf("tree head: %w", err)
 	}
-	if h.Signature == "" {
+	if !h.Signed() {
 		return ErrHeadNotSigned
-	}
-	sig, err := hex.DecodeString(h.Signature)
-	if err != nil || len(sig) != ed25519.SignatureSize {
-		return errors.New("tree head: malformed signature")
 	}
 	pub, err := hex.DecodeString(h.SignerKey)
 	if err != nil || len(pub) != ed25519.PublicKeySize {
 		return errors.New("tree head: malformed signer_key")
 	}
 	pinned := false
-	for _, p := range pins {
+	for _, p := range pins.Ed25519 {
 		if bytes.Equal(pub, p) {
 			pinned = true
 		}
@@ -227,8 +227,15 @@ func verifyHeadSignature(h TreeHead, root [32]byte, pins []ed25519.PublicKey) er
 	if !pinned {
 		return ErrUnexpectedSigner
 	}
-	if !ed25519.Verify(ed25519.PublicKey(pub), h.SigInput(root), sig) {
-		return errors.New("tree head signature verification failed")
+	got, err := h.VerifySignature(pins)
+	if err != nil {
+		if errors.Is(err, logepoch.ErrKeyNotPinned) {
+			return fmt.Errorf("%w: %w", ErrUnexpectedSigner, err)
+		}
+		return fmt.Errorf("tree head signature verification failed: %w", err)
+	}
+	if !bytes.Equal(got, root) {
+		return errors.New("tree head: root differs from the one checked")
 	}
 	return nil
 }

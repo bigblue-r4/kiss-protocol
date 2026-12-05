@@ -496,7 +496,7 @@ func cmdVerifyEvidence(args []string) {
 	if err != nil {
 		die("%v", err)
 	}
-	v, err := evidence.New(evidence.Config{Dir: c.WitnessDir, Key: key, Pins: l.Policy.WitnessKeys()})
+	v, err := evidence.New(evidence.Config{Dir: c.WitnessDir, Key: key, Pins: l.Policy.WitnessPins()})
 	if err != nil {
 		die("%v", err)
 	}

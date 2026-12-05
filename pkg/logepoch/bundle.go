@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/bigblue-r4/kiss-protocol/pkg/tlog"
+	"filippo.io/mldsa"
 )
 
 // BundleFormat names the transition bundle layout.
@@ -58,9 +58,11 @@ func ParseHead(b []byte) (Head, error) {
 
 // Keys are the keys a transition verifier pins.
 type Keys struct {
-	Operator []ed25519.PublicKey // trusted operator keys
-	Prev     []ed25519.PublicKey // old epoch witness keys
-	New      []ed25519.PublicKey // new epoch witness keys
+	Operator    []ed25519.PublicKey // trusted operator keys (Ed25519)
+	OperatorPQ  []*mldsa.PublicKey  // their ML-DSA-87 halves, for hybrid operator keys
+	NewOperator *Pins               // optional: the rotated operator keys, pinned out of band
+	Prev        Pins                // old epoch witness keys
+	New         Pins                // new epoch witness keys (Ed25519 and ML-DSA-87)
 }
 
 // VerifyBundle checks a bundle against the old epoch's final head held by the
@@ -72,17 +74,20 @@ func VerifyBundle(x Bundle, prevHead Head, k Keys) error {
 	if len(x.FirstProof) > 64 {
 		return errors.New("logepoch: bundle: proof too long")
 	}
-	proof := make([]tlog.Hash, len(x.FirstProof))
+	// Lengths are checked by VerifyInclusion, against the algorithm the
+	// record names, after the record's own checks: a record naming the
+	// wrong algorithm is reported as that, not as a malformed proof.
+	proof := make([][]byte, len(x.FirstProof))
 	for i, h := range x.FirstProof {
 		b, err := hex.DecodeString(h)
-		if err != nil || len(b) != 32 {
+		if err != nil || len(b) > 64 {
 			return fmt.Errorf("logepoch: bundle: proof hash %d malformed", i)
 		}
-		copy(proof[i][:], b)
+		proof[i] = b
 	}
 	return VerifyTransition(x.Record, Evidence{
-		OperatorKeys: k.Operator,
-		PrevHead:     prevHead, PrevKeys: k.Prev,
+		OperatorKeys: k.Operator, OperatorPQKeys: k.OperatorPQ, NewOperator: k.NewOperator,
+		PrevHead: prevHead, PrevKeys: k.Prev,
 		FirstEntry: []byte(x.FirstEntry),
 		NewHead:    x.NewHead, NewKeys: k.New, FirstProof: proof,
 	})

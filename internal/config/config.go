@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"time"
+
+	"github.com/bigblue-r4/kiss-protocol/internal/anchorpolicy"
 )
 
 // Config is the kiss-core witness configuration.
@@ -58,14 +60,28 @@ type Config struct {
 	WatchFiles []string `json:"watch_files,omitempty"`
 	WatchDirs  []string `json:"watch_dirs,omitempty"`
 	// LogEpoch and LogHashAlg declare the log's epoch and Merkle hash
-	// algorithm. Both absent: a legacy log (epochs 1–3, BLAKE3), as every log
-	// before Epoch 4 is. From Epoch 4 both are required and the algorithm is
-	// "sha-256" (docs/poc/WP1-HASH-DECISION.md, docs/epoch4-migration.md).
+	// algorithm. Both absent: a legacy log (epochs 1–5, BLAKE3), as every log
+	// before Epoch 6 is. From Epoch 6 both are required, and the algorithm is
+	// the log's hash profile: "sha-256" (the default profile, the spec's
+	// evidence tree) or "sha-384" (the CNSA 2.0 profile). Nothing is assumed
+	// when it is missing (docs/poc/WP1-HASH-DECISION.md, docs/crypto/CNSA2.md,
+	// docs/epoch6-migration.md).
 	// A log's head records them; the witness refuses a log whose head says
 	// otherwise. Changing them means a new epoch: a new primary_dir and
 	// `witness init`, never an edit of a running log.
 	LogEpoch   uint64 `json:"log_epoch,omitempty"`
 	LogHashAlg string `json:"log_hash_alg,omitempty"`
+	// AnchorPublicSHA384 allows anchoring sha-384 profile heads to a public
+	// Rekor (as a SHA-384 hashedrekord). Default false: they are anchored
+	// to the second witness (D13) only. sha-256 heads may always be anchored
+	// publicly; a sha-384 head is never anchored by a SHA-256 digest
+	// (internal/anchorpolicy).
+	AnchorPublicSHA384 bool `json:"anchor_public_sha384,omitempty"`
+}
+
+// AnchorPolicy is the anchoring part of the config.
+func (c *Config) AnchorPolicy() anchorpolicy.Config {
+	return anchorpolicy.Config{PublicSHA384: c.AnchorPublicSHA384}
 }
 
 // ValidateWatch rejects watch paths that are relative, empty or not clean.
