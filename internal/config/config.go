@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"time"
+
+	"github.com/bigblue-r4/kiss-protocol/internal/anchorpolicy"
 )
 
 // Config is the kiss-core witness configuration.
@@ -69,6 +71,17 @@ type Config struct {
 	// `witness init`, never an edit of a running log.
 	LogEpoch   uint64 `json:"log_epoch,omitempty"`
 	LogHashAlg string `json:"log_hash_alg,omitempty"`
+	// AnchorPublicSHA384 allows anchoring sha-384 profile heads to a public
+	// Rekor (as a SHA-384 hashedrekord). Default false: they are anchored
+	// to the second witness (D13) only. sha-256 heads may always be anchored
+	// publicly; a sha-384 head is never anchored by a SHA-256 digest
+	// (internal/anchorpolicy).
+	AnchorPublicSHA384 bool `json:"anchor_public_sha384,omitempty"`
+}
+
+// AnchorPolicy is the anchoring part of the config.
+func (c *Config) AnchorPolicy() anchorpolicy.Config {
+	return anchorpolicy.Config{PublicSHA384: c.AnchorPublicSHA384}
 }
 
 // ValidateWatch rejects watch paths that are relative, empty or not clean.
