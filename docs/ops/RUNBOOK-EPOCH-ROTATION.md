@@ -20,7 +20,7 @@
 **Do not start until:**
 - kiss-protocol #89, #90 and #91 are merged;
 - a release built from that main is installed on both machines (`witness version` shows it);
-- the sgail-stack-usb follow-up below (mirror puller can verify hybrid heads) is merged.
+- sgail-stack-usb #5 (the mirror puller verifies Epoch 6 hybrid heads) is merged **and installed on the LAB** (its `ops-log/2026-12-05/README.md`, "Now").
 
 ---
 
@@ -197,11 +197,18 @@ Past approvals stay valid: each is recorded in the log, signed, when it was made
 
 | Pin | File | Today | After |
 |---|---|---|---|
-| Witness head key | `ops-log/2026-11-19/witness-mirror-pull`, `PUBKEY` (line 42), installed on the LAB as the puller | `ec1e1c11…` (Epoch 3 on) | new Epoch 6 Ed25519 **and** the ML-DSA-87 public key file; keep `ec1e1c11…` for the Epoch 3–5 history, `c506ed62…` for Epochs 1–2 |
+| Witness head key | `ops-log/2026-12-05/witness-mirror-pull` (sgail-stack-usb #5), installed on the LAB as `~/bin/witness-mirror-pull`: `PUBKEY` for the legacy Epoch 5, `V2_EPOCHS` for Epoch 6 on | `PUBKEY = ec1e1c11…` (Epoch 3 on); `V2_EPOCHS = {}` | `V2_EPOCHS[6]` = `alg`, new Ed25519 key, `mldsa87_sha384`; the ML-DSA-87 public key file at `~/.config/witness-mirror/epoch6-witness.mldsa87.pub`. `PUBKEY` stays `ec1e1c11…` for the Epoch 3–5 history (`c506ed62…` for Epochs 1–2) |
 | Operator key | stick `operator-key-backup/optiplex-operator.pub` | `576e9b6e…` | add `hybrid-epoch6/operator.{ed25519,mldsa87}.pub`; keep the old file, marked retired |
 | OptiPlex SSH host key | LAB `~/.ssh/known_hosts` (`HostKeyAlias 192.168.1.188`), RUNBOOK-D13 §3 table | `SHA256:w0bew1f…` | unchanged, unless you also rotate the host key (below) |
 
-- **Required code change first (sgail-stack-usb, not written yet).** The puller verifies heads with PyNaCl Ed25519 over the legacy signed input. An Epoch 6 head is v2 and hybrid, and Python on the LAB has no ML-DSA-87. The puller must hand Epoch 6 heads to `witness verify-export --pubkey <ED> --pq-pubkey-file <PQ>`, which it already calls for exports. Until that is merged, do not start §4.
+- **The puller (sgail-stack-usb #5).** Python on the LAB has no ML-DSA-87.
+  - The puller checks the Ed25519 half of an Epoch 6 head in Python.
+  - It then hands the head to this release's `witness verify-consistency --pq-pubkey-file`, giving the head as both old and new with an empty proof. That command checks the format and **both** signatures.
+  - An unpinned epoch, or a `~/bin/kiss-witness` older than this release, is an ALERT and is never trusted.
+- **The re-pin, right after §4 step 5:**
+  1. Follow sgail-stack-usb `ops-log/2026-12-05/README.md`, "At the rotation": install the `.mldsa87.pub` file and compute its `sha384sum`.
+  2. Fill `V2_EPOCHS[6]` by PR there, and install it again.
+  3. Until the re-pin, the puller ALERTs "epoch 6 is not pinned". That is the intended fail-closed state.
 - **Optional, OptiPlex SSH host key rotation.** Do this only if you want it, and on its own day:
   1. On the OptiPlex: `sudo ssh-keygen -t ed25519 -f /etc/ssh/ssh_host_ed25519_key.new -N ''`, then swap the files and `sudo sshd -t && sudo systemctl reload ssh`.
   2. On the LAB: `ssh-keygen -R 192.168.1.188`, connect once, and compare the fingerprint with `ssh-keygen -lf` read on the OptiPlex console.
@@ -220,8 +227,9 @@ witness verify-export ~/e6-export.json --pubkey <NEW ED25519> --pq-pubkey-file ~
 witness verify-export ~/e6-export.json --pubkey <NEW ED25519> && echo "BAD: verified without ML-DSA-87" || echo "OK: refused without ML-DSA-87"
 # the old key no longer verifies new heads:
 witness verify-export ~/e6-export.json --pubkey ec1e1c11efeee6e85c07310b899e3eea1877f5f3e059e0735330d865720dfbcc && echo BAD || echo "OK: old key refused"
-# the mirror keeps running (after the sgail-stack-usb PR):
-systemctl --user status witness-mirror-pull.timer; tail -3 /media/christopher/sentinel-backup/witness-mirror/optiplex/heads.jsonl
+# the mirror keeps running and verifies Epoch 6 (after the V2_EPOCHS re-pin, §6):
+systemctl --user start witness-mirror-pull.service; journalctl --user -u witness-mirror-pull -n 5 --no-pager   # "EPOCH 6 begins", "continuity OK"
+tail -3 /media/christopher/sentinel-backup/witness-mirror/optiplex/heads-epoch6.jsonl   # Epoch 5 stays frozen in heads.jsonl
 ```
 
 **On the OptiPlex:**
