@@ -30,9 +30,9 @@ func cmdProveConsistency(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("prove-consistency", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	oldSize := fs.Uint64("old-size", 0, "tree size of the earlier head")
-	leavesPath := fs.String("leaves", "", "mirror leaf feed (consecutive 32-byte leaf hashes) instead of the local log")
+	leavesPath := fs.String("leaves", "", "mirror leaf feed (consecutive leaf hashes: 32 bytes, 48 for sha-384) instead of the local log")
 	newSize := fs.Uint64("new-size", 0, "with --leaves: tree size of the newer head (default: the whole feed)")
-	algName := fs.String("alg", "", `with --leaves: the log's tree algorithm, "sha-256" or "blake3"; empty: legacy blake3`)
+	algName := fs.String("alg", "", `with --leaves: the log's tree algorithm, "sha-256", "sha-384" or "blake3"; empty: legacy blake3`)
 	if err := fs.Parse(rest); err != nil {
 		return 2
 	}
@@ -43,12 +43,17 @@ func cmdProveConsistency(args []string, stdout, stderr io.Writer) int {
 
 	var d store.ConsistencyDoc
 	if *leavesPath != "" {
+		alg, err := leafAlg(*algName, stderr)
+		if err != nil {
+			fmt.Fprintf(stderr, "prove-consistency: %v\n", err)
+			return 2
+		}
 		f, err := os.Open(*leavesPath)
 		if err != nil {
 			fmt.Fprintf(stderr, "prove-consistency: %v\n", err)
 			return 2
 		}
-		leaves, err := mirror.ReadLeaves(f)
+		leaves, err := mirror.ReadLeaves(f, alg)
 		_ = f.Close()
 		if err != nil {
 			fmt.Fprintf(stderr, "prove-consistency: %v\n", err)
@@ -61,18 +66,13 @@ func cmdProveConsistency(args []string, stdout, stderr io.Writer) int {
 			}
 			leaves = leaves[:*newSize]
 		}
-		alg, err := leafAlg(*algName, stderr)
-		if err != nil {
-			fmt.Fprintf(stderr, "prove-consistency: %v\n", err)
-			return 2
-		}
 		d, err = store.ConsistencyFromLeaves(alg, leaves, *oldSize)
 		if err != nil {
 			fmt.Fprintf(stderr, "prove-consistency: %v\n", err)
 			return 2
 		}
 	} else {
-		if len(pins) == 0 {
+		if len(pins.Ed25519) == 0 {
 			fmt.Fprintln(stderr, "NOTE  signer not pinned: pass --pubkey to check who signed this log")
 		}
 		cfg, err := config.Load(config.Path())
@@ -85,7 +85,7 @@ func cmdProveConsistency(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "prove-consistency: derive key: %v\n", err)
 			return 2
 		}
-		s, err := store.OpenPinned(cfg.PrimaryDir, key, pins)
+		s, err := store.OpenPinnedKeys(cfg.PrimaryDir, key, pins)
 		if err != nil {
 			fmt.Fprintf(stderr, "[witness] INTEGRITY FAILURE: %v\n", err)
 			return 1
@@ -127,7 +127,7 @@ func cmdVerifyConsistency(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, verifyConsistencyUsage)
 		return 2
 	}
-	if len(pins) == 0 {
+	if len(pins.Ed25519) == 0 {
 		fmt.Fprintln(stderr, "verify-consistency: --pubkey is required: an unpinned head proves nothing")
 		return 2
 	}

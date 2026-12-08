@@ -77,7 +77,7 @@ func cmdAudit() {
 		fatal("derive key: %v", err)
 	}
 
-	s, err := store.OpenPinned(cfg.PrimaryDir, key, pins)
+	s, err := store.OpenPinnedKeys(cfg.PrimaryDir, key, pins)
 	if err != nil {
 		fatal("INTEGRITY FAILURE: %v", err)
 	}

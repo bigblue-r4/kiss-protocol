@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"os"
 	"path/filepath"
 	"testing"
@@ -44,7 +45,7 @@ func forgeHead(t *testing.T, dir string, s *testDevSigner) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	leaves := make([][32]byte, len(entries))
+	leaves := make([]merkle.Hash, len(entries))
 	for i, e := range entries {
 		leaves[i] = leafHash(merkle.BLAKE3, e)
 	}
@@ -53,7 +54,7 @@ func forgeHead(t *testing.T, dir string, s *testDevSigner) {
 	mac := computeMAC(testKey(), head, root)
 	head.MAC = hex.EncodeToString(mac[:])
 	if s != nil {
-		sig, _ := s.Sign(treeHeadSigInput(uint64(len(leaves)), root))
+		sig, _ := s.Sign(logepoch.SigInputV1(uint64(len(leaves)), root))
 		head.Signature = hex.EncodeToString(sig)
 		head.SignerKey = hex.EncodeToString(s.PublicKey())
 	}

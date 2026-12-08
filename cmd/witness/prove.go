@@ -39,7 +39,7 @@ func cmdProve() {
 		fatal("derive key: %v", err)
 	}
 
-	s, err := store.OpenPinned(cfg.PrimaryDir, key, pins)
+	s, err := store.OpenPinnedKeys(cfg.PrimaryDir, key, pins)
 	if err != nil {
 		fatal("INTEGRITY FAILURE: %v", err)
 	}
@@ -51,9 +51,7 @@ func cmdProve() {
 	}
 
 	head := s.Head()
-	rootBytes, _ := hex.DecodeString(head.Root)
-	var root [32]byte
-	copy(root[:], rootBytes)
+	root, _ := hex.DecodeString(head.Root)
 
 	entryBytes, _ := json.Marshal(entry)
 	alg := s.Params().Alg
@@ -78,7 +76,7 @@ func cmdProve() {
 		TreeSize:  head.Size,
 		TreeRoot:  head.Root,
 		LeafIndex: index,
-		LeafHash:  hex.EncodeToString(lh[:]),
+		LeafHash:  hex.EncodeToString(lh),
 		Proof:     proof,
 		Entry:     entry,
 	}

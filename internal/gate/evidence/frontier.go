@@ -15,12 +15,12 @@ import "github.com/bigblue-r4/kiss-protocol/internal/merkle"
 // alg is the log's tree algorithm (from its first verified head).
 type frontier struct {
 	alg   merkle.Alg
-	nodes [][32]byte
+	nodes []merkle.Hash
 	sizes []uint64
 	n     uint64
 }
 
-func (f *frontier) push(leaf [32]byte) {
+func (f *frontier) push(leaf merkle.Hash) {
 	node, size := leaf, uint64(1)
 	for k := len(f.nodes) - 1; k >= 0 && f.sizes[k] == size; k-- {
 		node = f.alg.HashNode(f.nodes[k], node)
@@ -32,10 +32,10 @@ func (f *frontier) push(leaf [32]byte) {
 	f.n++
 }
 
-func (f *frontier) root() [32]byte {
+func (f *frontier) root() merkle.Hash {
 	if len(f.nodes) == 0 {
 		if !f.alg.Valid() {
-			return [32]byte{}
+			return nil
 		}
 		return f.alg.Root(nil)
 	}
@@ -49,7 +49,7 @@ func (f *frontier) root() [32]byte {
 func (f *frontier) clone() frontier {
 	return frontier{
 		alg:   f.alg,
-		nodes: append([][32]byte(nil), f.nodes...),
+		nodes: append([]merkle.Hash(nil), f.nodes...),
 		sizes: append([]uint64(nil), f.sizes...),
 		n:     f.n,
 	}

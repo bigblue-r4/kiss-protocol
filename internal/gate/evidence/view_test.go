@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -85,7 +86,7 @@ func overwrite(t *testing.T, src, dst string) {
 
 func newView(t *testing.T, dir string, pins []ed25519.PublicKey, c *clock, priors ...store.TreeHead) *View {
 	t.Helper()
-	v, err := New(Config{Dir: dir, Key: logKey, Pins: pins, Now: c.Now, Priors: priors})
+	v, err := New(Config{Dir: dir, Key: logKey, Pins: logepoch.EdPins(pins), Now: c.Now, Priors: priors})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +117,7 @@ func mustReason(t *testing.T, err error, what, reason string) {
 func forge(t *testing.T, dir string, entries []store.Entry, s keySigner) {
 	t.Helper()
 	var log []byte
-	leaves := make([][32]byte, len(entries))
+	leaves := make([]merkle.Hash, len(entries))
 	for i, e := range entries {
 		plain, _ := json.Marshal(e)
 		sealed, err := encrypt.Seal(plain, logKey)
@@ -163,17 +164,17 @@ func grown(t *testing.T, dir string, n, edit int) []store.Entry {
 }
 
 func TestFrontierMatchesMerkle(t *testing.T) {
-	for _, alg := range []merkle.Alg{merkle.BLAKE3, merkle.SHA256} {
+	for _, alg := range []merkle.Alg{merkle.BLAKE3, merkle.SHA256, merkle.SHA384} {
 		f := frontier{alg: alg}
-		var leaves [][32]byte
-		if f.root() != alg.Root(nil) {
+		var leaves []merkle.Hash
+		if !merkle.Equal(f.root(), alg.Root(nil)) {
 			t.Fatalf("%s: empty frontier root differs", alg)
 		}
 		for i := 0; i < 300; i++ {
 			l := alg.HashLeaf([]byte(fmt.Sprint(i)))
 			leaves = append(leaves, l)
 			f.push(l)
-			if f.root() != alg.Root(leaves) {
+			if !merkle.Equal(f.root(), alg.Root(leaves)) {
 				t.Fatalf("%s size %d: frontier root differs from merkle.Root", alg, i+1)
 			}
 		}
@@ -482,7 +483,7 @@ func TestSignalsPruned(t *testing.T) {
 		_ = st.Append("INFO", "connect", "netflow", nil)
 	}
 	c := &clock{t: time.Now()}
-	v, _ := New(Config{Dir: dir, Key: logKey, Pins: []ed25519.PublicKey{wk.PublicKey()}, Now: c.Now, MaxSignals: 4})
+	v, _ := New(Config{Dir: dir, Key: logKey, Pins: logepoch.EdPins([]ed25519.PublicKey{wk.PublicKey()}), Now: c.Now, MaxSignals: 4})
 	if err := v.Poll(); err != nil {
 		t.Fatal(err)
 	}

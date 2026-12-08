@@ -13,21 +13,25 @@ import (
 )
 
 // LeavesFilename is the leaf-hash feed beside tree-head.json in a file mirror:
-// the raw 32-byte Merkle leaf hashes of every record, in log order.
+// the raw Merkle leaf hashes of every record, in log order: 32 bytes each
+// for a legacy (BLAKE3) or sha-256 log, 48 for a sha-384 log (the size
+// follows from the algorithm in tree-head.json).
 //
 // A signed tree head proves "the log had this root at this size", but on its
 // own a later head can describe a completely rewritten history. An off-host
 // verifier that keeps its own copy of the feed recomputes every new head's
 // root from the leaves it already holds plus the new ones; a rewrite of any
 // earlier record changes the root and is caught (audit F1 / R3).
-// Leaf hashes reveal no record content (each is BLAKE3 of the record JSON).
+// Leaf hashes reveal no record content (each is a hash of the record JSON).
 const LeavesFilename = "leaves.bin"
 
 // LeafSource is the log a feed is published from (implemented by store.Store).
 type LeafSource interface {
 	LeafCount() uint64
-	LeafAt(i uint64) ([32]byte, bool)
-	LeavesFrom(from uint64) [][32]byte
+	LeafAt(i uint64) (merkle.Hash, bool)
+	LeavesFrom(from uint64) []merkle.Hash
+	// LeafSize is the length of one leaf hash (merkle.Alg.Size).
+	LeafSize() int
 }
 
 // LeafPublisher is implemented by mirror backends that can carry the feed.
@@ -58,10 +62,14 @@ func (b *fileBackend) PublishLeaves(src LeafSource) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("mirror leaves: stat: %w", err)
 	}
-	if fi.Size()%32 != 0 {
-		return true, b.rewriteLeaves(src, "feed size is not a multiple of 32 bytes")
+	n := int64(src.LeafSize())
+	if n == 0 {
+		return false, errors.New("mirror leaves: the log has no hash algorithm yet")
 	}
-	have := uint64(fi.Size() / 32)
+	if fi.Size()%n != 0 {
+		return true, b.rewriteLeaves(src, fmt.Sprintf("feed size is not a multiple of %d bytes", n))
+	}
+	have := uint64(fi.Size() / n)
 	total := src.LeafCount()
 
 	shared := have
@@ -70,12 +78,12 @@ func (b *fileBackend) PublishLeaves(src LeafSource) (bool, error) {
 	}
 	if shared > 0 {
 		for _, i := range []uint64{0, shared - 1} {
-			var got [32]byte
-			if _, err := f.ReadAt(got[:], int64(i)*32); err != nil {
+			got := make([]byte, n)
+			if _, err := f.ReadAt(got, int64(i)*n); err != nil {
 				return false, fmt.Errorf("mirror leaves: read: %w", err)
 			}
 			want, ok := src.LeafAt(i)
-			if !ok || !bytes.Equal(got[:], want[:]) {
+			if !ok || !bytes.Equal(got, want) {
 				return true, b.rewriteLeaves(src, fmt.Sprintf("feed disagrees with the log at leaf %d", i))
 			}
 		}
@@ -85,11 +93,11 @@ func (b *fileBackend) PublishLeaves(src LeafSource) (bool, error) {
 	}
 
 	newLeaves := src.LeavesFrom(have)
-	buf := make([]byte, 0, 32*len(newLeaves))
+	buf := make([]byte, 0, int(n)*len(newLeaves))
 	for _, l := range newLeaves {
-		buf = append(buf, l[:]...)
+		buf = append(buf, l...)
 	}
-	if _, err := f.WriteAt(buf, int64(have)*32); err != nil {
+	if _, err := f.WriteAt(buf, int64(have)*n); err != nil {
 		return false, fmt.Errorf("mirror leaves: append: %w", err)
 	}
 	if err := f.Sync(); err != nil {
@@ -100,9 +108,9 @@ func (b *fileBackend) PublishLeaves(src LeafSource) (bool, error) {
 
 func (b *fileBackend) rewriteLeaves(src LeafSource, why string) error {
 	all := src.LeavesFrom(0)
-	buf := make([]byte, 0, 32*len(all))
+	buf := make([]byte, 0, src.LeafSize()*len(all))
 	for _, l := range all {
-		buf = append(buf, l[:]...)
+		buf = append(buf, l...)
 	}
 	if err := fsutil.WriteFileAtomic(filepath.Join(b.dir, LeavesFilename), buf, 0644); err != nil {
 		return fmt.Errorf("mirror leaves: rewrite (%s): %w", why, err)
@@ -110,18 +118,23 @@ func (b *fileBackend) rewriteLeaves(src LeafSource, why string) error {
 	return nil
 }
 
-// ReadLeaves reads a leaf-hash feed: consecutive 32-byte leaf hashes.
-func ReadLeaves(r io.Reader) ([][32]byte, error) {
+// ReadLeaves reads a leaf-hash feed of a log with tree algorithm alg:
+// consecutive alg.Size()-byte leaf hashes.
+func ReadLeaves(r io.Reader, alg merkle.Alg) ([]merkle.Hash, error) {
+	if !alg.Valid() {
+		return nil, errors.New("mirror: no hash algorithm for the leaf feed")
+	}
 	data, err := io.ReadAll(r)
 	if err != nil {
 		return nil, err
 	}
-	if len(data)%32 != 0 {
-		return nil, fmt.Errorf("leaf feed is %d bytes, not a multiple of 32", len(data))
+	n := alg.Size()
+	if len(data)%n != 0 {
+		return nil, fmt.Errorf("leaf feed is %d bytes, not a multiple of %d (%s)", len(data), n, alg)
 	}
-	leaves := make([][32]byte, len(data)/32)
+	leaves := make([]merkle.Hash, len(data)/n)
 	for i := range leaves {
-		copy(leaves[i][:], data[i*32:])
+		leaves[i] = data[i*n : (i+1)*n : (i+1)*n]
 	}
 	return leaves, nil
 }
@@ -131,14 +144,14 @@ var ErrLeafRootMismatch = errors.New("leaf feed root does not match the signed h
 
 // VerifyLeafRoot checks that the first size leaves of the feed produce root
 // under alg, the log's tree algorithm (from its head).
-func VerifyLeafRoot(alg merkle.Alg, leaves [][32]byte, size uint64, root [32]byte) error {
+func VerifyLeafRoot(alg merkle.Alg, leaves []merkle.Hash, size uint64, root merkle.Hash) error {
 	if !alg.Valid() {
 		return errors.New("mirror: no hash algorithm for the leaf feed")
 	}
 	if size > uint64(len(leaves)) {
 		return fmt.Errorf("leaf feed has %d leaves, head claims %d", len(leaves), size)
 	}
-	if alg.Root(leaves[:size]) != root {
+	if !merkle.Equal(alg.Root(leaves[:size]), root) {
 		return ErrLeafRootMismatch
 	}
 	return nil

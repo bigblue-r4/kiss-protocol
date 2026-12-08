@@ -36,7 +36,7 @@ func FuzzProveVerify(f *testing.F) {
 			return
 		}
 
-		leaves := make([][32]byte, n)
+		leaves := make([]Hash, n)
 		for i := range leaves {
 			// Derive each leaf from the fuzz input by hashing index + data.
 			segment := append([]byte{byte(i), byte(i >> 8)}, leafData...)
@@ -89,10 +89,8 @@ func FuzzVerifyAdversarial(f *testing.F) {
 		if len(data) < 84 {
 			return
 		}
-		var root [32]byte
-		copy(root[:], data[0:32])
-		var leafHash [32]byte
-		copy(leafHash[:], data[32:64])
+		root := append(Hash(nil), data[0:32]...)
+		leafHash := append(Hash(nil), data[32:64]...)
 		index := binary.BigEndian.Uint64(data[64:72])
 		size := binary.BigEndian.Uint64(data[72:80])
 		pathLen := int(binary.BigEndian.Uint32(data[80:84]))
@@ -105,9 +103,9 @@ func FuzzVerifyAdversarial(f *testing.F) {
 			return
 		}
 
-		path := make([][32]byte, pathLen)
+		path := make([]Hash, pathLen)
 		for i := range path {
-			copy(path[i][:], data[84+i*32:])
+			path[i] = append(Hash(nil), data[84+i*32:84+i*32+32]...)
 		}
 
 		p := Proof{Index: index, Size: size, Path: path}
@@ -125,7 +123,7 @@ func FuzzHashLeaf(f *testing.F) {
 
 	f.Fuzz(func(t *testing.T, data []byte) {
 		h := HashLeaf(data)
-		if h == ([32]byte{}) && len(data) > 0 {
+		if Equal(h, make(Hash, 32)) && len(data) > 0 {
 			// Zero hash from non-empty input is astronomically unlikely — flag it.
 			t.Error("HashLeaf returned zero hash for non-empty input")
 		}
@@ -144,7 +142,7 @@ func FuzzRoot(f *testing.F) {
 		if count > 512 {
 			return
 		}
-		leaves := make([][32]byte, count)
+		leaves := make([]Hash, count)
 		for i := range leaves {
 			leaves[i] = HashLeaf(append(seed, byte(i)))
 		}

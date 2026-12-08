@@ -1,12 +1,12 @@
 package store
 
 import (
-	"crypto/ed25519"
 	"encoding/binary"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/bigblue-r4/kiss-protocol/internal/merkle"
+	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 	"io"
 	"os"
 	"path/filepath"
@@ -125,22 +125,22 @@ func readLogFrom(path string, key []byte, off int64, max uint64) (entries []Entr
 
 // LeafHash returns the Merkle leaf hash of e in a legacy (BLAKE3) log. For a
 // log of known parameters use Params.LeafHash.
-func LeafHash(e Entry) [32]byte { return Legacy.LeafHash(e) }
+func LeafHash(e Entry) merkle.Hash { return Legacy.LeafHash(e) }
 
 // VerifyHeadSignature checks that h is signed by one of pins over its size
 // and root, as VerifyExport does for an export's head. It does not check the
 // root against any records. An empty head (size 0) has no signature to check.
-func VerifyHeadSignature(h TreeHead, pins []ed25519.PublicKey) error {
-	if len(pins) == 0 {
+func VerifyHeadSignature(h TreeHead, pins logepoch.Pins) error {
+	if len(pins.Ed25519) == 0 {
 		return errors.New("store: verifying a head signature needs at least one pinned key")
 	}
-	var root [32]byte
+	var root []byte
 	if h.Size > 0 {
-		b, err := hex.DecodeString(h.Root)
-		if err != nil || len(b) != 32 {
+		b, err := h.RootBytes()
+		if err != nil {
 			return errors.New("tree head: malformed root")
 		}
-		copy(root[:], b)
+		root = b
 	}
 	return verifyHeadSignature(h, root, pins)
 }
