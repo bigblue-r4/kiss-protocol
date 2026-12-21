@@ -104,6 +104,10 @@ for the full isolation contract and recommended OS user separation.
 
 Witness can also record a farm's automation events: sensor readings, alarms, setting changes (with who made them), door access and health records, from any system that writes one JSON object per line. A source that stops reporting raises a `farm_source_silent` warning. The feed survives witness restarts like every other. See [docs/farm-events.md](docs/farm-events.md).
 
+## Cloudflare AI Gateway
+
+If your AI apps and devices use cloud AI through a [Cloudflare AI Gateway](https://developers.cloudflare.com/ai-gateway/) (free plan), `harborlight-cf-adapter poll` puts every request on the Witness record: time, device, provider, model, status, tokens and cost. It only reads from Cloudflare, so nothing needs to be exposed to the Internet. It alerts on a new device, provider or model, bursts, error runs and a daily cost limit. See [docs/cloudflare-ai-gateway.md](docs/cloudflare-ai-gateway.md).
+
 ## Works with any AI agent
 
 Witness is LLM-agnostic. It routes agent traffic through [Pipelock](https://github.com/luckyPipewrench/pipelock) — a transparent auditing proxy — and logs every request as a signed Merkle leaf. Any agent that honours standard HTTP proxy environment variables works out of the box.

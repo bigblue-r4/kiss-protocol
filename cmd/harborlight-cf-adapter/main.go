@@ -34,6 +34,13 @@ const usageText = `usage:
                                [--batch 500] [--interval 0s] [--seed 1]
                                [--redeliver-batch N]
       Post synthetic ai_gateway_events uploads to an adapter.
+  harborlight-cf-adapter poll --account ID --gateway NAME --token-file FILE
+                              --feed FILE --state FILE [--every 2m] [--once]
+                              [--check] [--max-pages 20] [--burst 60]
+                              [--errors 5] [--cost-per-day 1.00] [--api URL]
+      Read an AI Gateway's request log through Cloudflare's API (outbound
+      only, nothing to expose; free plan) into a witness event feed. Token
+      permission: AI Gateway Read. --check tests the token and exits.
 `
 
 func run(args []string, stdout, stderr io.Writer) int {
@@ -46,6 +53,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return serve(args[1:], stderr)
 	case "synth":
 		return synth(args[1:], stdout, stderr)
+	case "poll":
+		return poll(args[1:], stdout, stderr)
 	}
 	fmt.Fprint(stderr, usageText)
 	return 2
@@ -128,6 +137,88 @@ func synth(args []string, stdout, stderr io.Writer) int {
 	o.Token = tok
 	if err := cfadapter.Synth(context.Background(), o, stdout); err != nil {
 		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	return 0
+}
+
+func poll(args []string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("poll", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	p := &cfadapter.Poller{}
+	fs.StringVar(&p.AccountID, "account", "", "Cloudflare account ID")
+	fs.StringVar(&p.Gateway, "gateway", "", "AI Gateway name (ID)")
+	tokenFile := fs.String("token-file", "", "file holding an API token with AI Gateway Read")
+	fs.StringVar(&p.Feed, "feed", "", "witness event feed (NDJSON) to append to")
+	fs.StringVar(&p.State, "state", "", "state file (what was already recorded)")
+	fs.StringVar(&p.API, "api", cfadapter.DefaultAPI, "Cloudflare API base URL")
+	every := fs.Duration("every", 2*time.Minute, "time between reads (at least 30s)")
+	once := fs.Bool("once", false, "read once and exit")
+	check := fs.Bool("check", false, "test the token and gateway, print the log count, exit")
+	fs.IntVar(&p.MaxPages, "max-pages", cfadapter.DefaultMaxPages, "pages of 50 per read; more new than this raises a gap alert")
+	fs.IntVar(&p.BurstPer10m, "burst", 60, "alert above this many requests in 10 minutes (0 = off)")
+	fs.IntVar(&p.ErrorsPer10m, "errors", 5, "alert at this many failed requests in 10 minutes (0 = off)")
+	fs.Float64Var(&p.CostPerDay, "cost-per-day", 1.00, "alert when a day's cost passes this many USD (0 = off)")
+	fs.DurationVar(&p.Late, "late", cfadapter.DefaultLate, "logs written up to this late are still caught")
+	fs.DurationVar(&p.Silent, "silent", cfadapter.DefaultSilent, "alert when the gateway has been unreadable this long")
+	if fs.Parse(args) != nil || p.AccountID == "" || p.Gateway == "" || *tokenFile == "" ||
+		(!*check && (p.Feed == "" || p.State == "")) {
+		fmt.Fprint(stderr, usageText)
+		return 2
+	}
+	lg := log.New(stderr, "harborlight-cf-adapter: ", log.LstdFlags|log.LUTC)
+	if fi, err := os.Stat(*tokenFile); err == nil && fi.Mode().Perm()&0o077 != 0 {
+		lg.Printf("token file %s is readable by others: chmod 600 it", *tokenFile)
+		return 2
+	}
+	tok, err := readToken(*tokenFile)
+	if err != nil {
+		lg.Print("token: ", err)
+		return 2
+	}
+	p.Token = tok
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if *check {
+		total, newest, err := p.Check(ctx)
+		if err != nil {
+			fmt.Fprintln(stdout, "FAIL", err)
+			return 1
+		}
+		if newest == "" {
+			newest = "(none yet)"
+		}
+		fmt.Fprintf(stdout, "OK gateway %q: %d logs stored, newest %s\n", p.Gateway, total, newest)
+		return 0
+	}
+	if *once {
+		s, err := p.LoadState()
+		if err != nil {
+			lg.Print(err)
+			return 1
+		}
+		n, err := p.Poll(ctx, s)
+		if err != nil {
+			lg.Print("read failed: ", err)
+			var ae *cfadapter.APIError
+			if !errors.As(err, &ae) {
+				return 1
+			}
+			if ferr := p.Failed(s, err); ferr != nil {
+				lg.Print(ferr)
+				return 1
+			}
+		}
+		if err := p.SaveState(s); err != nil {
+			lg.Print(err)
+			return 1
+		}
+		fmt.Fprintf(stdout, "recorded %d new\n", n)
+		return 0
+	}
+	lg.Printf("polling gateway %s every %s into %s", p.Gateway, *every, p.Feed)
+	if err := p.Run(ctx, *every, lg.Printf); err != nil {
+		lg.Print(err)
 		return 1
 	}
 	return 0
