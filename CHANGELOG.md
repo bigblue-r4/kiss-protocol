@@ -6,6 +6,13 @@ All notable changes to Harborlight / kiss-protocol are documented here.
 
 ## [Unreleased]
 
+### Changed
+- **Drift no longer re-lists an unchanged set every tick.** With unapproved drift present, every 30-second tick used to append the whole list (`DRIFT drift_detected`) even when nothing had changed: a host with a few hundred unapproved file changes wrote ~80 KB a tick, ~225 MB a day (measured on a test host, 2026-12-20; 109 of 120 records in an hour were identical to the one before). Now each tick still writes one `DRIFT` record, but:
+  - `drift_detected` (the full list, same format as before) only at the first drift tick after start or after a clean tick, and at least once a day;
+  - `drift_changed` with only what was added or gone, when the set moved;
+  - `drift_unchanged` with the count and a hash of the set, when it did not.
+  The gate reads all three as `drift_detected`, so it sees drift exactly as often as before. `witness accept` lists the set rebuilt from the last full list and the deltas after it (`drift.CurrentSet`, checked against each delta's `set_sha256`); it no longer lists a stale set after a `drift_clean`. A file changed under a linked directory (`/bin` → `/usr/bin`) is listed once instead of twice. A replay of the measured hour goes from 10.0 MB to 0.06 MB. Logs written before this change read as before.
+
 ### Fixed
 - **Release checksum files now verify as documented.** Since v3.1.0, the first release to ship them, each `<binary>.sha256` named `dist/<binary>`, so `sha256sum -c witness_linux_amd64.sha256`, as the release notes say, failed with "No such file or directory" in the download directory. The files now name the binary alone, and the release fails if one names a path or does not verify. The published hashes were always correct; for v3.1.0 to v3.4.0 check with `sed 's#dist/##' witness_linux_amd64.sha256 | sha256sum -c`. The cosign signatures and build provenance were not affected.
 

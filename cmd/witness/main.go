@@ -710,6 +710,7 @@ func cmdStart() {
 	}
 
 	driftTick := time.NewTicker(time.Duration(cfg.DriftIntervalSec) * time.Second)
+	var driftRec drift.Recorder
 	defer driftTick.Stop()
 
 	fireDeath := func(reason, detail string) {
@@ -753,16 +754,25 @@ func cmdStart() {
 				_ = s.Append("ERROR", "drift_check_error", "drift", map[string]string{"err": err.Error()})
 				continue
 			}
-			// drift_detected lists only changes no approval covers; the
-			// approved ones are counted on drift_clean.
+			// Drift records list only changes no approval covers; the
+			// approved ones are counted on drift_clean. The full list is
+			// written when needed and the ticks between say only what moved
+			// (internal/drift/record.go).
 			unapproved, approved := approvals.Filter(changes)
+			unapproved = drift.DedupeLinked(unapproved)
 			if len(unapproved) > 0 {
-				_ = s.Append("DRIFT", "drift_detected", "drift", unapproved)
-				fmt.Printf("[witness] Drift: %d change(s) detected (%d approved)\n", len(unapproved), approved)
-			} else if approved > 0 {
-				_ = s.Append("INFO", "drift_clean", "drift", map[string]int{"approved": approved})
+				event, data := driftRec.Next(unapproved, time.Now())
+				_ = s.Append("DRIFT", event, "drift", data)
+				if event != drift.EventUnchanged {
+					fmt.Printf("[witness] Drift: %d change(s) detected (%d approved), %s\n", len(unapproved), approved, event)
+				}
 			} else {
-				_ = s.Append("INFO", "drift_clean", "drift", nil)
+				driftRec.Reset()
+				if approved > 0 {
+					_ = s.Append("INFO", "drift_clean", "drift", map[string]int{"approved": approved})
+				} else {
+					_ = s.Append("INFO", "drift_clean", "drift", nil)
+				}
 			}
 			tryPushMirror()
 

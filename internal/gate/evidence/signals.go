@@ -80,7 +80,9 @@ func classify(e store.Entry) (Kind, bool) {
 		return KindTreeHeadUnsigned, true
 	case e.Event == "integrity_breach":
 		return KindIntegrityBreach, true
-	case e.Source == "drift" && e.Event == "drift_detected":
+	case e.Source == "drift" && (e.Event == "drift_detected" || e.Event == "drift_changed" || e.Event == "drift_unchanged"):
+		// One DRIFT record per tick while drift is present: the full list,
+		// a delta, or "unchanged" (internal/drift/record.go).
 		return KindDrift, true
 	case e.Source == "sbh" && e.Event == "sbh_decision:stop_and_ask":
 		return KindSBHStop, true
