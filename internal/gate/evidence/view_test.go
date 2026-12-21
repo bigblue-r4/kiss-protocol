@@ -434,6 +434,8 @@ func TestAcceptance9_Signals(t *testing.T) {
 	app("CRITICAL", "mirror_not_configured", "witness", nil)
 	app("DEATH", "signal_received", "witness", map[string]string{"detail": "terminated"})
 	app("DRIFT", "drift_detected", "drift", []map[string]string{{"kind": "new_process", "name": "xmrig"}})
+	app("DRIFT", "drift_changed", "drift", map[string]any{"added": []map[string]string{{"type": "new_process", "process": "tar"}}, "count": 2})
+	app("DRIFT", "drift_unchanged", "drift", map[string]any{"count": 2})
 	app("INFO", "drift_clean", "drift", nil)
 	app("WARN", "sbh_decision:stop_and_ask", "sbh", map[string]any{"stop_and_ask": true})
 	app("WARN", "sbh_escalation", "sbh", nil)
@@ -454,7 +456,7 @@ func TestAcceptance9_Signals(t *testing.T) {
 	}
 	want := []string{
 		"daemon_start/false", "witness_downtime/true", "mirror_unreachable/true", "mirror_not_configured/true",
-		"death/true", "drift_detected/false", "sbh_stop_and_ask/false", "sbh_escalation/false",
+		"death/true", "drift_detected/false", "drift_detected/false", "drift_detected/false", "sbh_stop_and_ask/false", "sbh_escalation/false",
 		"pipelock_block/false", "feed/false", "gate/false",
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {

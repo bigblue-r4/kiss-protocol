@@ -64,7 +64,7 @@ brief relied on them.
 | Feed source = configured name, enforced only by file permissions | `internal/feeds`, `config.ValidateEventFeeds`. |
 | Soul escalation = weighted ticks with warn/escalate/halt thresholds | `soul.Escalation{Thresholds, TickSources}`. |
 | `<label> <hex>` allowlist format | `soul.LoadAllowlist(path)` takes any path, so `/etc/gate/trust/operators.txt` loads with no change. `witness accept` already uses the same format for `~/.witness/trust/operators.txt`. |
-| Log events the gate keys on | All exist, with these exact names: `DEATH signal_received` (source `witness`); `INFO daemon_start` (`witness`); `witness_downtime` (`witness`, **CRITICAL** when `clean_stop:false`); `mirror_unreachable` (CRITICAL, `witness`); `mirror_not_configured` (CRITICAL in production, WARN in `--dev`, `witness`); `WARN tree_head_unsigned`; `DRIFT drift_detected` (source `drift`); `WARN sbh_decision:stop_and_ask` and `WARN sbh_escalation` (source `sbh`); `pipelock_receipt:proxy_decision` (source `pipelock`). |
+| Log events the gate keys on | All exist, with these exact names: `DEATH signal_received` (source `witness`); `INFO daemon_start` (`witness`); `witness_downtime` (`witness`, **CRITICAL** when `clean_stop:false`); `mirror_unreachable` (CRITICAL, `witness`); `mirror_not_configured` (CRITICAL in production, WARN in `--dev`, `witness`); `WARN tree_head_unsigned`; `DRIFT drift_detected`, `drift_changed`, `drift_unchanged` (source `drift`; one per tick while drift is present, all read as `drift_detected`); `WARN sbh_decision:stop_and_ask` and `WARN sbh_escalation` (source `sbh`); `pipelock_receipt:proxy_decision` (source `pipelock`). |
 
 ### Corrected
 

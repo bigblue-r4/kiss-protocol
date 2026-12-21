@@ -142,17 +142,28 @@ func recordedApprovals(entries []store.Entry) *accept.Set {
 	return set
 }
 
+// latestDrift returns the drift set as of the last drift record: the last
+// full list (drift_detected) with the later drift_changed deltas applied
+// (drift.CurrentSet), and that record (for its seq and time). ok is false when
+// no drift is outstanding or the records do not add up.
 func latestDrift(entries []store.Entry) (store.Entry, []drift.Change, bool) {
-	for i := len(entries) - 1; i >= 0; i-- {
-		e := entries[i]
-		if e.Source == "drift" && e.Event == "drift_detected" {
-			var ch []drift.Change
-			if err := json.Unmarshal(e.Data, &ch); err == nil {
-				return e, ch, true
-			}
+	var recs []drift.Logged
+	var last store.Entry
+	for _, e := range entries {
+		if e.Source != "drift" {
+			continue
+		}
+		switch e.Event {
+		case drift.EventDetected, drift.EventChanged, drift.EventUnchanged, "drift_clean":
+			recs = append(recs, drift.Logged{Event: e.Event, Data: e.Data})
+			last = e
 		}
 	}
-	return store.Entry{}, nil, false
+	set, ok := drift.CurrentSet(recs)
+	if !ok || len(set) == 0 {
+		return store.Entry{}, nil, false
+	}
+	return last, set, true
 }
 
 func describeChange(c drift.Change) string {

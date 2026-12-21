@@ -142,8 +142,19 @@ itself:
 `drift.Measure` is unchanged. The daemon filters its result against the
 approval set:
 
-- Unapproved changes left → `DRIFT drift_detected` with only those. Its data
-  stays a plain list of changes, so existing readers of the log keep working.
+- Unapproved changes left → a `DRIFT` record with only those, one per tick
+  (changed in v3.5.0, to stop re-listing an unchanged set every tick):
+  - `drift_detected`: the full list. Its data stays a plain list of changes.
+    Written at the daemon's first drift tick, after a clean tick, and at least
+    once a day (`drift.FullEvery`).
+  - `drift_changed`: `{"added", "gone", "count", "set_sha256", "full_at"}`,
+    only what moved since the last record.
+  - `drift_unchanged`: `{"count", "set_sha256", "full_at"}`.
+
+  The current set is the last `drift_detected` with the later `drift_changed`
+  applied (`drift.CurrentSet`; `set_sha256` checks the result). `witness accept`
+  lists that set. A file reached through a linked directory (`/bin` →
+  `/usr/bin`) is listed once.
 - Nothing left → `INFO drift_clean` with `{"approved": N}` (data stays empty
   when nothing is approved).
 
