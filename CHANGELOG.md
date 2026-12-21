@@ -4,7 +4,15 @@ All notable changes to Harborlight / kiss-protocol are documented here.
 
 ---
 
-## [Unreleased]
+## [3.5.0] — 2026-12-20
+
+Highlights: drift stops re-listing an unchanged set every 30 seconds (a test host went from ~225 MB a day of repeated drift records to ~1.5 MB); Cloudflare AI Gateway requests on the Witness record with nothing exposed (`harborlight-cf-adapter poll`, free plan); Merkle consistency proofs; the Epoch 6 log format (SHA-256, CNSA 2.0 profile, hybrid Ed25519 + ML-DSA-87 signatures), in code, not rolled out; the Stage 2 pilot binaries (`harborlight-log`, `harborlight-verify`, `harborlight-cf-adapter`) as signed release assets for the first time; and checksum files that verify as documented.
+
+### Upgrading
+- **Existing logs are unchanged.** A legacy (Epoch ≤5) log, its heads, genesis and soul open and are written as before. Epoch 6 is opt-in (`log_epoch`, `log_hash_alg` in the config, a new `primary_dir`, `witness init --prev-head`); see `docs/epoch6-migration.md`. Nothing migrates on upgrade.
+- **Drift records: two new event names.** While drift is present each tick still writes one `DRIFT` record from source `drift`, but only some are `drift_detected` (the full list, same format). The others are `drift_changed` (a delta) and `drift_unchanged` (count and hash). A tool that reads `drift_detected` to get the current set should use the latest full list plus later deltas (`drift.CurrentSet`), or wait for the daily full list. The gate and `witness accept` already do.
+- **Verifying checksums:** `sha256sum -c <binary>.sha256` now works in the download directory as documented (see Fixed).
+- New Go dependencies: `filippo.io/mldsa` v1.0.0 and `golang.org/x/mod`. Go 1.26 as before.
 
 ### Changed
 - **Drift no longer re-lists an unchanged set every tick.** With unapproved drift present, every 30-second tick used to append the whole list (`DRIFT drift_detected`) even when nothing had changed: a host with a few hundred unapproved file changes wrote ~80 KB a tick, ~225 MB a day (measured on a test host, 2026-12-20; 109 of 120 records in an hour were identical to the one before). Now each tick still writes one `DRIFT` record, but:

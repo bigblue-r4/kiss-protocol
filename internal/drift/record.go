@@ -2,7 +2,7 @@ package drift
 
 // What the daemon writes for drift, tick by tick.
 //
-// Until v3.4.0 every tick with unapproved drift appended the whole list
+// Up to v3.4.0 every tick with unapproved drift appended the whole list
 // (DRIFT drift_detected), even when nothing had changed since the last tick.
 // A host with a few hundred unapproved file changes (a package update not yet
 // approved) wrote ~80 KB every 30 s: ~225 MB a day, nearly all repeats.
