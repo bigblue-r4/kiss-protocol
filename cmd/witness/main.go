@@ -58,7 +58,7 @@ import (
 	"github.com/bigblue-r4/kiss-protocol/pkg/logepoch"
 )
 
-const version = "3.4.0"
+const version = "3.5.0"
 
 func main() {
 	if len(os.Args) < 2 {
