@@ -60,7 +60,7 @@ This is a design note, not a compliance claim. CNSA 2.0 compliance is a property
 
 ### Library: `filippo.io/mldsa` v1.0.0
 
-- Go 1.26.11 (the pinned toolchain) has ML-DSA only as an internal package, `crypto/internal/fips140/mldsa`, with no public API. `crypto/mldsa` arrives in Go 1.27.
+- Go 1.26.12 (the pinned toolchain) has ML-DSA only as an internal package, `crypto/internal/fips140/mldsa`, with no public API. `crypto/mldsa` arrives in Go 1.27.
 - `filippo.io/mldsa` is that same standard-library code, published as a module by Filippo Valsorda, who maintains Go's cryptography:
   - on Go 1.25–1.26 it is the extracted implementation, with very few changes;
   - from Go 1.27 it is a type alias for `crypto/mldsa`, so switching later needs no code change;

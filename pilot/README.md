@@ -147,7 +147,7 @@ HL_OMNIWITNESS=path/to/omniwitness HL_GENERATE_KEYS=path/to/generate_keys \
 ## Pinned components
 
 - `github.com/transparency-dev/witness` `v0.0.0-20261125093440-4aa9dadc1f0b` (`omniwitness`, `generate_keys`)
-- `golang:1.26.11-bookworm@sha256:ea47ee45f1284d60f9cc09cb2c3bb4f508c256b640bd8bb30342ff13d1adcb52` (build stage)
+- `golang:1.26.12-bookworm@sha256:d82c8c8dab5c865232fec0667bc1d1e7796800739ec1cac0c9ba88dd744adeb0` (build stage)
 - `gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab` (runtime)
 - Go modules: `golang.org/x/mod` v0.43.0, for signed notes and as a test oracle for the tree
 
